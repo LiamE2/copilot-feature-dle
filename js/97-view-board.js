@@ -1,4 +1,5 @@
-/* Copilot Feature-dle · Leaderboard (everyone on this device by default, or a shared organisation board). Tap a player to see their profile. */
+/* PLAIGROUND · Leaderboard (everyone on this device by default, or a shared organisation board). Tap a player to see their profile.
+   A board shows 10 players a page. It opens on the page you are on (page 1 when you are not on that board), and the numbers and arrows in the top right of its box move between pages. */
 (function () {
   'use strict';
   const FD = (window.FD = window.FD || {});
@@ -18,16 +19,30 @@
       metric: (p) => html`<strong>${p.mastered}</strong><small>${p.mastered === 1 ? 'feature' : 'features'}</small>`, sub: (p) => `${p.collected} of ${p.collectedTotal} collected` }
   ];
   /* what the search results show for each player: their score and rank (never their XP) */
+  const PAGE = 10;
   const FIND = { metric: (p) => html`<strong>${p.totalScore || 0}</strong><small>pts</small>`, sub: (p) => FD.scoring.rank(p.xp || 0).rank.name };
 
   FD.views.leaderboard = {
     title: 'Leaderboard',
     async render(main) {
       let tab = 'daily', data = FD.board.local(), note = '', loading = false, query = '';
+      let page = null; /* the page being shown, from 0; null until the player picks one, which opens the page they are on */
       const remote = FD.board.remoteEnabled();
 
       const row = (t, p, i, showRank) => html`<li><button class="lb-row ${p.you ? 'is-you' : ''}" type="button" data-action="lb-open" data-pid="${p.id}" aria-haspopup="dialog">
-        ${showRank ? html`<span class="lb-rank r${i + 1}" aria-label="Rank ${i + 1}">${i + 1}</span>` : ''}${FD.avatar(p.name, p.color, 40, FD.scoring.rank(p.xp || 0).rank.id)}<span class="lb-name"><strong>${p.name}</strong>${p.you ? html`<span class="chip chip-solid c-blue">You</span>` : ''}<small>${t.sub(p)}</small></span><span class="lb-metric">${t.metric(p)}</span><span class="lb-go" aria-hidden="true">${FD.icon('right', { size: 18 })}</span><span class="sr-only">Open profile</span></button></li>`;
+        ${showRank ? html`<span class="lb-rank r${i + 1}" aria-label="Rank ${i + 1}">${i + 1}</span>` : ''}${FD.avatar(p.name, p.color, 40, FD.scoring.rank(p.xp || 0).rank.id, p.you ? FD.store.profile().avatar : null)}<span class="lb-name"><strong>${p.name}</strong>${p.you ? html`<span class="chip chip-solid c-blue">You</span>` : ''}<small>${t.sub(p)}</small></span><span class="lb-metric">${t.metric(p)}</span><span class="lb-go" aria-hidden="true">${FD.icon('right', { size: 18 })}</span><span class="sr-only">Open profile</span></button></li>`;
+
+      const pageCount = (list) => Math.max(1, Math.ceil(list.length / PAGE));
+      const pageOf = (list) => { const at = list.findIndex((p) => p.you); return at < 0 ? 0 : Math.floor(at / PAGE); };
+      const pageNow = (list) => Math.min(pageCount(list) - 1, Math.max(0, page == null ? pageOf(list) : page));
+      /* the pager: first page, previous, page numbers (the first, the last and the ones around where you are, with a gap where some are left out), next */
+      function pager(list, cur) {
+        const n = pageCount(list); if (n < 2) return '';
+        const shown = Array.from(new Set([0, n - 1, cur - 1, cur, cur + 1].filter((x) => x >= 0 && x < n))).sort((a, b) => a - b);
+        const items = []; shown.forEach((x, i) => { if (i && x - shown[i - 1] > 1) items.push(null); items.push(x); });
+        const arrow = (to, label, icon, off) => html`<button class="lb-pg lb-pg-arrow" type="button" data-action="lb-page" data-page="${to}" aria-label="${label}"${FD.u.attrs({ 'aria-disabled': off ? 'true' : null })}>${FD.icon(icon, { size: 18 })}</button>`;
+        return html`<nav class="lb-pager" aria-label="Leaderboard pages">${arrow(0, 'First page (top of the board)', 'chevsleft', cur === 0)}${arrow(cur - 1, 'Previous page', 'left', cur === 0)}${items.map((x) => (x == null ? html`<span class="lb-gap" aria-hidden="true">\u2026</span>` : html`<button class="lb-pg" type="button" data-action="lb-page" data-page="${x}" aria-label="Page ${x + 1}"${FD.u.attrs({ 'aria-current': x === cur ? 'page' : null })}>${x + 1}</button>`))}${arrow(cur + 1, 'Next page', 'right', cur === n - 1)}</nav>`;
+      }
 
       function panelHtml() {
         const q = query.trim().toLowerCase();
@@ -36,10 +51,10 @@
           return html`<div class="section-head"><h2>Players matching \u201C${query.trim()}\u201D</h2></div>
             ${found.length ? html`<ol class="board">${found.map((p, i) => row(FIND, p, i, false))}</ol>` : html`<p class="muted">Nobody called that yet. Check the spelling, or try just the first few letters.</p>`}`;
         }
-        const t = TABS.find((x) => x.id === tab), list = data[tab];
-        return html`<div class="section-head"><h2>${t.heading}</h2>${remote ? html`<button class="btn btn-ghost btn-sm" type="button" data-action="lb-refresh">${FD.icon('refresh', { size: 16 })}${loading ? 'Refreshing\u2026' : 'Refresh'}</button>` : ''}</div>
+        const t = TABS.find((x) => x.id === tab), list = data[tab], cur = pageNow(list), from = cur * PAGE, shownNow = list.slice(from, from + PAGE);
+        return html`<div class="section-head lb-head"><h2>${t.heading}</h2><div class="lb-tools">${pager(list, cur)}${remote ? html`<button class="btn btn-ghost btn-sm" type="button" data-action="lb-refresh">${FD.icon('refresh', { size: 16 })}${loading ? 'Refreshing\u2026' : 'Refresh'}</button>` : ''}</div></div>
           ${note ? html`<p class="banner c-orange">${FD.icon('info', { size: 18 })}<span>${note}</span></p>` : ''}
-          ${list.length ? html`<ol class="board">${list.map((p, i) => row(t, p, i, true))}</ol>`
+          ${list.length ? html`${list.length > PAGE ? html`<p class="muted small lb-range" id="lb-range" aria-live="polite">Showing ${from + 1}\u2013${from + shownNow.length} of ${list.length} players</p>` : ''}<ol class="board">${shownNow.map((p, i) => row(t, p, from + i, true))}</ol>`
             : html`<div class="empty-state">${FD.pip('think', { size: 100 })}<p>${t.empty}</p><a class="btn btn-primary" href="#/daily">Play today\u2019s challenge</a></div>`}`;
       }
       function drawPanel() { $('#lb-panel', main).innerHTML = flat(panelHtml()); }
@@ -60,7 +75,7 @@
         </div>`);
         drawPanel();
         const tabs = $('.tabs', main);
-        const pick = (id) => { tab = id; query = ''; $('#lb-q', main).value = ''; markTabs(); drawPanel(); $('#tab-' + tab, main).focus(); };
+        const pick = (id) => { tab = id; page = null; query = ''; $('#lb-q', main).value = ''; markTabs(); drawPanel(); $('#tab-' + tab, main).focus(); };
         tabs.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) pick(b.dataset.tab); });
         tabs.addEventListener('keydown', (e) => {
           const i = TABS.findIndex((x) => x.id === tab);
@@ -77,6 +92,14 @@
         loading = false; draw();
       }
       ui.actions['lb-refresh'] = refresh;
+      ui.actions['lb-page'] = (el) => {
+        if (el.getAttribute('aria-disabled') === 'true') return;
+        page = Math.max(0, +el.dataset.page || 0); drawPanel();
+        /* keep focus where it was: on the same arrow or page number, or on the current page when that arrow has just gone grey */
+        const label = el.getAttribute('aria-label'), buttons = Array.from(main.querySelectorAll('.lb-pager button'));
+        const keep = buttons.find((b) => b.getAttribute('aria-label') === label && b.getAttribute('aria-disabled') !== 'true') || main.querySelector('.lb-pager [aria-current="page"]');
+        if (keep) keep.focus({ preventScroll: true });
+      };
       ui.actions['lb-open'] = (el) => { const pl = data.players.find((x) => String(x.id) === el.dataset.pid); if (pl) ui.profileDialog(pl); };
       draw();
       if (remote) refresh();

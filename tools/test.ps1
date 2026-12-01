@@ -1,16 +1,16 @@
 <#
   Run the browser tests headlessly (needs the local server running, see tools\serve.ps1):
-    powershell -ExecutionPolicy Bypass -File tools\test.ps1            # unit + end-to-end flows (about 2 minutes)
+    powershell -ExecutionPolicy Bypass -File tools\test.ps1            # unit + end-to-end flows (about a minute)
   Exit code 0 = all passed.
 
-  Accessibility (axe-core, WCAG 2.2 A/AA on every screen, dialog and game state) needs a real browser tab,
-  because the headless runner can't wait long enough: with the server running, open
-    http://localhost:8080/tests/e2e.html?axe=1
-  in Chrome or Edge and wait for the tab title to change to "DONE OK".
+  Accessibility (axe-core, WCAG 2.2 A/AA on every screen, dialog and game state) is the same run with the -Axe switch (also about a minute):
+    powershell -ExecutionPolicy Bypass -File tools\test.ps1 -Axe
+  or, in a real browser, open http://localhost:8765/tests/e2e.html?axe=1 and wait for the tab title to change to "DONE OK".
 #>
-param([string]$Base = 'http://localhost:8765', [int]$Budget = 900000)
+param([string]$Base = 'http://localhost:8765', [int]$Budget = 900000, [switch]$Axe)
+if ($Axe -and -not $PSBoundParameters.ContainsKey('Budget')) { $Budget = 3600000 }
 $tmp = Join-Path $env:TEMP ('fd-test-' + [guid]::NewGuid().ToString('N').Substring(0, 8) + '.html')
-& (Join-Path $PSScriptRoot 'shot.ps1') -Url "$Base/tests/e2e.html" -Out $tmp -Dom -Budget $Budget -Width 1400 -Height 1000
+& (Join-Path $PSScriptRoot 'shot.ps1') -Url "$Base/tests/e2e.html$(if ($Axe) { '?axe=1' })" -Out $tmp -Dom -Budget $Budget -Width 1400 -Height 1000
 if (-not (Test-Path $tmp)) { Write-Host 'No output from the browser.' -ForegroundColor Red; exit 2 }
 $text = [System.IO.File]::ReadAllText($tmp, [System.Text.Encoding]::UTF8)
 Remove-Item $tmp -ErrorAction SilentlyContinue

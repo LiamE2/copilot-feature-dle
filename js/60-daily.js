@@ -1,8 +1,8 @@
-/* Copilot Feature-dle · Daily Challenge selection
+/* PLAIGROUND · Daily Challenge selection
    The same puzzle for everyone on a given (local) date, weekdays only. The puzzle is one of the three game modes:
      hunt   (Feature Hunt)   guess the feature from hints
      match  (Scenario Match) pick the feature that fits a first-person need
-     prompt (Prompt Lab)     pick the best of four prompts for a scenario
+     prompt (Prompt Pick)     pick the best of four prompts for a scenario
 
    1. data/daily.json is the plan: a list of "on this date, this puzzle". A weekday that is in the plan shows exactly that puzzle.
    2. Any weekday that is NOT in the plan, including every day after the plan's last date, falls back to the random rotation below.
@@ -11,7 +11,7 @@
    The random rotation gives each weekday a random but balanced difficulty: every block of 20 weekdays holds the same number of Easy,
    Medium, Hard and Expert days in a seeded shuffled order, and within a difficulty a seeded shuffle guarantees no repeats until that list
    is used up. It also gives each weekday a game mode: from cfg.dailyKindsFrom, every group of three weekdays holds one Feature Hunt,
-   one Scenario Match and one Prompt Lab day in a seeded random order. Neither ever looks at the plan, so adding, changing or removing
+   one Scenario Match and one Prompt Pick day in a seeded random order. Neither ever looks at the plan, so adding, changing or removing
    plan entries can't move the puzzle on any other day.
    A feature marked "daily": false in features.json is never picked by the rotation (the plan can still choose it). */
 (function () {
@@ -22,7 +22,7 @@
   const ORDER = ['Easy', 'Medium', 'Hard', 'Expert'];
   const KINDS = cfg.dailyKinds;
   const isKind = (k) => KINDS.includes(k);
-  const KIND_NAME = { hunt: 'Feature Hunt', match: 'Scenario Match', prompt: 'Prompt Lab' };
+  const KIND_NAME = { hunt: 'Feature Hunt', match: 'Scenario Match', prompt: 'Prompt Pick' };
 
   const isPuzzleDay = (key) => !isWeekend(key);
   const dow = (t) => (((t + 4) % 7) + 7) % 7; /* 0 = Sunday, from a day number */
@@ -172,7 +172,7 @@
     const order = shuffle(bucket.map((f) => f.id), seeded(`fd|${diff}|${cycle}`));
     return lib.byId[order[pos]];
   }
-  /* a Scenario Match or Prompt Lab question for the n-th weekday: the planned difficulty, then a seeded shuffle of that level's questions
+  /* a Scenario Match or Prompt Pick question for the n-th weekday: the planned difficulty, then a seeded shuffle of that level's questions
      that never repeats one until the list is used up (it counts the earlier days of this game mode that were at the same level) */
   function questionRotation(kind, n) {
     const Q = FD.quiz(kind);
@@ -219,7 +219,6 @@
     KINDS, pick, info, number, isPuzzleDay, plan, rotation, kindAt: (key = dateKey()) => (isPuzzleDay(key) ? kindAt(weekdayIndex(key)) : null), load, setSchedule, scheduleInfo, featureFor,
     /* 'schedule' (the plan chose it), 'random' (the rotation did) or 'none' (a weekend) */
     sourceOf: (key = dateKey()) => (!isPuzzleDay(key) ? 'none' : scheduled(key) ? 'schedule' : 'random'),
-    msUntilNext: () => msToNextChallenge(),
     countdownText: () => fmtCountdown(msToNextChallenge()),
     /* Fridays and weekends: the streak is safe over the weekend */
     weekendSafeDay: (key = dateKey()) => { const w = new Date(keyToDay(key) * 86400000).getUTCDay(); return w === 5 || w === 6 || w === 0; }

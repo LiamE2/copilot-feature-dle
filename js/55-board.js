@@ -1,7 +1,7 @@
-/* Copilot Feature-dle · leaderboards
+/* PLAIGROUND · leaderboards
    Default = everyone who has played on THIS device plus a few sample players (delete SAMPLE below once real players fill the board).
    Optional = a shared organisation board via a tiny HTTP endpoint (config.leaderboard.endpoint, see README).
-   A player can hide their own profile in Settings (settings.hideFromBoard): they leave the board and nothing of theirs is sent to a shared one. */
+   A player can hide their own profile in Settings (settings.showOnBoard, on by default): they leave the board and nothing of theirs is sent to a shared one. */
 (function () {
   'use strict';
   const FD = (window.FD = window.FD || {});
@@ -15,14 +15,14 @@
   /* one sample player is already a Copilot Champion, past the top rank's XP, so the champion look can be seen on the board without weeks of play */
   const CHAMPION = 'Priya S.';
 
-  /* hunt, match or prompt: the day's game mode is the same for everyone, so a board that doesn't say (a shared event board) is talking about it too */
+  /* hunt, match or prompt: the day's game mode is the same for everyone, so a board that doesn't say (a shared board) is talking about it too */
   const dayKindOf = (day) => { try { const i = FD.daily.info(day); return i && !i.weekend && i.kind ? i.kind : 'hunt'; } catch (e) { return 'hunt'; } };
 
   function samplePlayers(today) {
     const totalFeatures = FD.lib.features.length, totalBadges = FD.badges.all(FD.lib).length;
     const topXp = FD.config.ranks[FD.config.ranks.length - 1].xp;
-    /* a Scenario Match or Prompt Lab day is answered in up to three picks, worth 50, 30 and 10, not in hints */
-    const dayKind = dayKindOf(today), qcfg = dayKind === 'match' ? FD.config.scenarioMatch : dayKind === 'prompt' ? FD.config.promptLab : null;
+    /* a Scenario Match or Prompt Pick day is answered in up to three picks, worth 50, 30 and 10, not in hints */
+    const dayKind = dayKindOf(today), qcfg = dayKind === 'match' ? FD.config.scenarioMatch : dayKind === 'prompt' ? FD.config.promptPick : null;
     return SAMPLE.map(([name, color], i) => {
       const r = seeded('sample|' + name), champ = name === CHAMPION;
       const played = champ ? 188 : 14 + Math.floor(r() * 120);
@@ -66,7 +66,7 @@
       players
     };
   }
-  const hidden = () => !!FD.store.settings().hideFromBoard;
+  const hidden = () => FD.store.settings().showOnBoard === false;
   function local() {
     const today = dateKey();
     const players = localPlayers(today).filter((p) => !(p.you && hidden())).concat(samplePlayers(today));
@@ -88,7 +88,7 @@
     const int = (v, max) => Math.min(max, Math.max(0, Math.round(+v || 0)));
     const dayKind = dayKindOf(dateKey());
     const players = (Array.isArray(j.players) ? j.players : []).filter((p) => p && typeof p === 'object').slice(0, 500).filter((p) => !(hidden() && String(p.playerId || '') === me)).map((p) => ({
-      id: String(p.playerId || p.name || ''), sample: false, live: true, you: String(p.playerId || '') === me, name: String(p.name || 'Player').slice(0, 24), color: BRAND.includes(p.color) ? p.color : 'blue',
+      id: String(p.playerId || p.name || ''), sample: false, you: String(p.playerId || '') === me, name: String(p.name || 'Player').slice(0, 24), color: BRAND.includes(p.color) ? p.color : 'blue',
       played: +p.played || 0, maxStreak: +p.maxStreak || 0, bestScore: +p.bestScore || 0, totalScore: +p.totalScore || 0,
       xp: int(p.xp, 1e7), collected: int(p.collected, 1000), collectedTotal: FD.lib.features.length, mastered: int(p.mastered, 1000), achievements: int(p.achievements, 200), achievementsTotal: FD.badges.all(FD.lib).length,
       today: p.today ? { score: +p.today.score || 0, hints: +p.today.hints || 0, timeMs: +p.today.timeMs || 0, won: p.today.won !== false, kind: dayKind } : null
@@ -109,5 +109,7 @@
     try { fetch(lb().endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(() => {}); } catch (e) { /* ignore */ }
   }
 
-  FD.board = { local, fetchRemote, remoteEnabled, submit, hidden };
+  /* the player's own entry (it is not on the board while they have hidden themselves from it, but their profile still shows it) */
+  const me = () => localPlayers(dateKey()).find((p) => p.you) || null;
+  FD.board = { local, me, fetchRemote, remoteEnabled, submit, hidden, rank };
 })();

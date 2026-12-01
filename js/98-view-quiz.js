@@ -1,5 +1,5 @@
-/* Copilot Feature-dle · Prompt Lab and Scenario Match: the two question-and-answer game modes, one screen design.
-   Prompt Lab:     read a workplace scenario, pick the strongest of four PROMPTS, see why.  (Prompt it)
+/* PLAIGROUND · Prompt Pick and Scenario Match: the two question-and-answer game modes, one screen design.
+   Prompt Pick:     read a workplace scenario, pick the strongest of four PROMPTS, see why.  (Prompt it)
    Scenario Match: read a first-person need ("I want to ..."), pick the Copilot FEATURE that fits best, see why.  (Use it)
    A weaker pick explains itself and lets you try again for fewer points: up to three picks, worth 50, 30 and 10 points. Miss all three and the answer is shown for no points, and
    the puzzle goes to Needs Another Look. A game is a few rounds (you choose how many), every round you answer is recorded straight away (its points are XP and it joins your
@@ -15,7 +15,7 @@
   /* everything that differs between the two game modes */
   const KIND = {
     prompt: {
-      name: 'Prompt Lab', route: '#/prompts', icon: 'flask', prefs: 'promptLab', cfg: 'promptLab',
+      name: 'Prompt Pick', route: '#/prompts', icon: 'flask', prefs: 'promptLab' /* the saved key keeps its old name so players' remembered choices carry over */, cfg: 'promptPick',
       QUESTION: 'Which prompt will get the best result?', optionsLabel: 'The four prompts', optionWord: 'prompt',
       first: 'Best pick, first try!', plus: 'Found it', headBest: 'The best pick', headOther: 'Why this one is weaker', recapTitle: 'The prompts worth keeping',
       priText: 'Prioritise prompts I haven\u2019t met yet'
@@ -45,7 +45,7 @@
   })}</ul>`;
 
   /* ======================================================================== the question (shared) */
-  /* the blue box: it says it is the scenario. A Prompt Lab scenario starts by saying which Copilot feature it is about ("You're using Analyst."), with the feature's name in its own colour;
+  /* the blue box: it says it is the scenario. A Prompt Pick scenario starts by saying which Copilot feature it is about ("You're using Analyst."), with the feature's name in its own colour;
      a Scenario Match scenario can't (the feature is the answer) */
   const scenarioCard = (kind, scn) => {
     const f = kind === 'prompt' ? featOf(scn) : null;
@@ -212,15 +212,15 @@
   function progressCard(run) {
     const focus = focusOf(lab.kind, run);
     return html`<section class="card in-progress" aria-labelledby="ip-h">
-      <div class="ip-pip" aria-hidden="true">${FD.pip('think', { size: 76 })}</div>
+      <div class="ip-pip" aria-hidden="true">${FD.pip('think', { size: 52 })}</div>
       <div class="ip-body">
         <h2 id="ip-h">You have a ${K().name} game in progress</h2>
         <p>Round <strong>${run.i + 1}</strong> of ${run.ids.length}${focus ? ` \u00B7 ${focus}` : ''} \u00B7 ${plural(run.points, 'point')} so far</p>
-        <div class="btn-row"><button class="btn btn-primary" type="button" data-action="pl-resume">${FD.icon('play', { size: 20 })}Resume game</button><button class="btn btn-ghost" type="button" data-action="pl-discard">${FD.icon('refresh', { size: 20 })}Start a new game</button></div>
-      </div></section>`;
+      </div>
+      <button class="btn btn-primary ip-go" type="button" data-action="pl-resume">${FD.icon('play', { size: 20 })}Resume game</button></section>`;
   }
 
-  /* the dropdowns (each one can tick several). Prompt Lab: categories, and the features inside them. Scenario Match: categories (and a level, as pills).
+  /* the dropdowns (each one can tick several). Prompt Pick: categories, and the features inside them. Scenario Match: categories (and a level, as pills).
      Only categories and features that have scenarios are offered. */
   const catSpec = (selected) => ({ id: 'pl-cat', label: 'Category', options: Q().categories().map((name) => ({ value: name, label: name })), selected, allLabel: 'All categories', noun: 'categories' });
   /* the features on offer inside the chosen categories, in the library's order; with more than one category each sits under its category's heading */
@@ -231,7 +231,7 @@
     return list.map(({ ft }) => ({ value: ft.id, label: ft.name, group: heads ? ft.category : '' }));
   }
 
-  /* ---------- Prompt Lab's "What makes a good prompt?": a link in a rounded box, in the slot at the top of the setup card where Feature Hunt and Scenario Match have Difficulty,
+  /* ---------- Prompt Pick's "What makes a good prompt?": a link in a rounded box, in the slot at the top of the setup card where Feature Hunt and Scenario Match have Difficulty,
      so Category sits at the same height in all three. The box is sized by an invisible copy of the Difficulty row (its label and its pills), so it is exactly as tall as
      that row at every screen width and Text size, however the pills wrap; the link sits in the middle of it. The link opens a dialog with the whole recipe. ---------- */
   const recipeBox = () => html`<div class="field pl-recipe-slot"><div class="pl-recipe">
@@ -285,7 +285,7 @@
     if (!form) return;
     const range = $('#pl-rounds', main), catRoot = $('#pl-cat', main), featRoot = $('#pl-feat', main);
     let want = prefRounds(kind); /* the number of rounds you asked for: a narrow choice can hold the game below it without forgetting it */
-    const diff = () => { const d = form.querySelector('input[name="difficulty"]:checked'); return d ? d.value : 'all'; };
+    const diff = () => ui.readDifficulties(form);
     const cats = () => ui.msel.values(catRoot);
     const filter = () => P.cleanFilter(isPrompt ? { category: cats(), feature: ui.msel.values(featRoot) } : { category: cats(), difficulty: diff() });
     const extra = () => ({ prioritise: $('#pl-pri', form).checked });
@@ -326,11 +326,6 @@
     ui.scrollTop();
   }
   ui.actions['pl-resume'] = () => { const r = Q().readRun(FD.store.profile()); if (!r) { setup(lab.main); return; } lab.run = r; lab.focus = Q().cleanFilter(r.focus); show(); ui.scrollTop(); };
-  ui.actions['pl-discard'] = async () => {
-    if (!(await ui.confirm('Start a new game?', 'Your game in progress will be put down, and you can start a fresh one. Rounds you\u2019ve already answered keep their XP.', 'Start a new game'))) return;
-    FD.store.clearActive(Q().key); lab.run = null;
-    setup(lab.main); focusHead(lab.main);
-  };
 
   /* the round tracker (the same one every game of rounds and every pack shows): which round, and the points so far. A game of one round is a single puzzle, so it has none. */
   const tracker = (run) => (run.ids.length > 1 ? ui.roundTracker({ n: run.i + 1, total: run.ids.length, points: run.points }) : '');
@@ -417,7 +412,7 @@
         <ol class="pl-recap-list">${items.map(recapItem)}</ol>
       </section>
       ${isPrompt && P.learn ? html`<p class="pl-learn"><a class="btn btn-link" href="${P.learn.url}" target="_blank" rel="noopener noreferrer" data-action="doc-open" data-native>${P.learn.label}${FD.icon('external', { size: 16 })}<span class="sr-only"> (opens in a new tab)</span></a></p>` : ''}
-      <div class="btn-row"><button class="btn btn-primary" type="button" data-action="pl-again">${FD.icon('refresh', { size: 20 })}Play again</button><button class="btn btn-ghost" type="button" data-action="pl-setup">${FD.icon('sliders', { size: 20 })}Change settings</button><a class="btn btn-ghost" href="#/stats">${FD.icon('chart', { size: 20 })}Your Stats</a></div>
+      <div class="btn-row"><button class="btn btn-primary" type="button" data-action="pl-again">${FD.icon('refresh', { size: 20 })}Play again</button><button class="btn btn-ghost" type="button" data-action="pl-setup">${FD.icon('sliders', { size: 20 })}Change settings</button><a class="btn btn-ghost" href="#/profile">${FD.icon('user', { size: 20 })}Your profile</a></div>
     </section></div>`);
     ui.scrollTop(); focusHead(lab.main);
     ui.holdRankUp(false); /* the game is over: a rank-up can pop up now */
@@ -430,18 +425,18 @@
     title,
     render(main, ctx) {
       Object.assign(lab, { main, kind, run: null, scn: null, ctl: null });
-      /* a link from a scenario or the Feature Book ("Practice prompting it") opens Prompt Lab already set to that feature */
+      /* a link from a scenario or the Feature Book ("Practice prompting it") opens Prompt Pick already set to that feature */
       const ft = kind === 'prompt' && ctx && ctx.query && ctx.query.feature ? FD.lib.byId[ctx.query.feature] : null;
       if (ft && FD.prompts.features([ft.category]).some((x) => x.id === ft.id)) savePrefs('prompt', prefRounds('prompt'), { category: [ft.category], feature: [ft.id] }, { prioritise: prefPrioritise('prompt') });
       /* ...and a link from the Feature Book opens Scenario Match already set to that feature's category */
       const cat = kind === 'match' && ctx && ctx.query && ctx.query.category ? ctx.query.category : '';
-      if (cat && FD.scenarios.categories().includes(cat)) savePrefs('match', prefRounds('match'), { category: [cat], difficulty: 'all' }, { prioritise: prefPrioritise('match') });
+      if (cat && FD.scenarios.categories().includes(cat)) savePrefs('match', prefRounds('match'), { category: [cat], difficulty: [] }, { prioritise: prefPrioritise('match') });
       setup(main);
       /* leaving keeps the game (it is saved after every pick) and lets a waiting rank-up pop up */
       return () => { if (lab.ctl) lab.ctl.destroy(); lab.ctl = null; lab.run = null; lab.scn = null; ui.holdRankUp(false); };
     }
   });
-  FD.views.prompts = view('prompt', 'Prompt Lab');
+  FD.views.prompts = view('prompt', 'Prompt Pick');
   FD.views.match = view('match', 'Scenario Match');
 
 })();

@@ -1,0 +1,125 @@
+/* PLAIGROUND · "Take a demo". Pip walks a player round the app: Home, the Daily Challenge (today's real one is never opened), Play, the Feature Book,
+   the Leaderboard, the profile menu (Your profile) and What's New, and ends by saying how to get this demo and Pip's welcome back. When it is over (finished, or skipped) Pip's welcome opens again. The pages are shown as they are, but nothing on them
+   can be clicked while the demo runs (Pip's panel is a modal popup), and nothing is saved: a demo changes no progress. A light spot picks out what Pip is talking about. */
+(function () {
+  'use strict';
+  const FD = (window.FD = window.FD || {});
+  const { html, flat, $, $$ } = FD.u;
+  const ui = FD.ui;
+
+  /* each stop: where to be (the Daily stop stays on Home: the real Daily is never opened), what to light up (selectors: the first one showing for each is lit, together as one box), and what Pip says */
+  const STEPS = [
+    { id: 'home', hash: '#/', mood: 'hello', title: 'Home', targets: ['.hero-cta .btn:first-child', '.hero-cta .btn:last-child'], text: 'This is Home. Jump into today\u2019s challenge or Free Play, or pick any way to play below. Everything else is just a tap away.' },
+    { id: 'daily', hash: '#/', mood: 'think', title: 'Daily Challenge', targets: ['nav.nav a[href="#/daily"], .bottom-nav a[href="#/daily"]'], text: 'A new puzzle every weekday, with the same challenge for everyone. Solve it early for more points, and keep your daily streak growing for bonus XP.' },
+    { id: 'play', hash: '#/free', mood: 'hello', title: 'Play', targets: ['nav.seg'], text: 'Play has every game mode: Feature Hunt, Scenario Match, Prompt Pick, Free Play and Packs. Pick one or mix them, choose your difficulty levels, and set how many rounds you want.' },
+    { id: 'book', hash: '#/book', mood: 'hello', title: 'Feature Book', targets: ['#bk-grid > li:first-child'], text: 'Every Copilot feature lives here. Collect them as you play, then open a card to see what it is, when to use it and how to prompt it.' },
+    { id: 'board', hash: '#/leaderboard', mood: 'hello', title: 'Leaderboard', targets: ['div.tabs'], text: 'See how you compare. Switch boards to see the longest streaks, highest scores, most puzzles played and most features mastered. You can hide yourself from it in Settings.' },
+    { id: 'profile', hash: '#/profile', mood: 'hello', title: 'Your profile', targets: ['#pf-banner'], text: 'This is your profile. Edit your name and picture here, and see your stats, Daily Challenge, rank, learning profile and badges.' },
+    { id: 'news', hash: '#/profile', menu: true, mood: 'hello', title: 'What\u2019s New', targets: ['#pm-new'], text: 'What\u2019s New lists the latest changes to the game and to Copilot. Pip tells you on Home when there is an update, and you can open it here any time.' },
+    { id: 'again', hash: '#/', mood: 'cheer', title: 'That\u2019s the tour!', targets: ['.hero-pip-btn'], text: 'Click me on the Home page any time to say hello again, replay this demo, or test your knowledge. Have fun!' }
+  ];
+
+  let run = null;
+
+  const shows = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+  const found = (sel) => $$(sel).find(shows) || null;
+  const targetsOf = (s) => s.targets.map(found).filter(Boolean);
+  const unite = (els) => {
+    if (!els.length) return null;
+    const rs = els.map((e) => e.getBoundingClientRect());
+    return { left: Math.min(...rs.map((r) => r.left)), top: Math.min(...rs.map((r) => r.top)), right: Math.max(...rs.map((r) => r.right)), bottom: Math.max(...rs.map((r) => r.bottom)) };
+  };
+
+  function draw() {
+    const i = run.idx, s = STEPS[i], last = i === STEPS.length - 1;
+    $('.tour-pip', run.dlg).innerHTML = flat(FD.pip(s.mood || 'hello', { size: 72 }));
+    $('.tour-main', run.dlg).innerHTML = flat(html`<p class="tour-count">Step ${i + 1} of ${STEPS.length}</p><h2 id="tour-h">${s.title}</h2><p id="tour-t">${s.text}</p>`);
+    $('.tour-foot', run.dlg).innerHTML = flat(html`<button class="btn btn-ghost btn-sm" type="button" data-tour="skip">Skip tour</button>
+      <ol class="tour-dots" aria-hidden="true">${STEPS.map((x, k) => html`<li class="${k === i ? 'is-on' : k < i ? 'is-past' : ''}"></li>`)}</ol>
+      <span class="tour-nav"><button class="btn btn-ghost" type="button" data-tour="back"${i === 0 ? ' disabled' : ''}>Back</button><button class="btn btn-primary" type="button" data-tour="next">${last ? 'Finish' : 'Next'}</button></span>`);
+    const next = $('[data-tour="next"]', run.dlg); if (next) next.focus({ preventScroll: true });
+  }
+
+  /* the spot goes round whatever is being talked about. Pip's panel always stays at the bottom of the screen, on every stop (above the bottom bar on a phone), so it is in the same place each time. */
+  function place() {
+    if (!run) return;
+    const s = STEPS[run.idx], box = unite(targetsOf(s)), spot = run.spot, dlg = run.dlg;
+    dlg.classList.remove('at-top'); dlg.classList.add('at-bottom');
+    if (!box) { spot.hidden = true; return; }
+    const pad = 8;
+    spot.style.left = Math.round(box.left - pad) + 'px'; spot.style.top = Math.round(box.top - pad) + 'px';
+    spot.style.width = Math.round(box.right - box.left + 2 * pad) + 'px'; spot.style.height = Math.round(box.bottom - box.top + 2 * pad) + 'px';
+    spot.hidden = false;
+  }
+  /* the page is moved so that what Pip is talking about sits in the free space above his panel (a tall thing is lined up under the top bar instead) */
+  function bring(s) {
+    const el = targetsOf(s)[0];
+    if (!el || el.closest('.site-header, .bottom-nav')) return;
+    const box = unite(targetsOf(s)), hdr = document.querySelector('.site-header'), dlgTop = run.dlg.getBoundingClientRect().top;
+    const topEdge = (hdr ? hdr.getBoundingClientRect().bottom : 0) + 16, bottomEdge = Math.max(topEdge + 80, dlgTop - 16), h = box.bottom - box.top;
+    const want = h >= bottomEdge - topEdge ? topEdge : topEdge + (bottomEdge - topEdge - h) / 2;
+    window.scrollBy({ top: Math.round(box.top - want), behavior: 'auto' });
+  }
+  /* the page can still be settling after a move (fonts, images, a smooth scroll), so the spot is placed again a few times */
+  const clearTimers = () => { (run.timers || []).forEach(clearTimeout); run.timers = []; };
+  const later = (...ms) => { ms.forEach((m) => run.timers.push(setTimeout(() => { if (run) place(); }, m))); };
+
+  async function show(i) {
+    if (!run) return;
+    const my = ++run.token, s = STEPS[i];
+    clearTimers(); run.idx = i;
+    ui.pinMenu(!!s.menu);
+    if (s.hash && location.hash !== s.hash) location.hash = s.hash;
+    draw();
+    /* the page behind may still be drawing: wait for what Pip is pointing at (or give up and just talk) */
+    const t0 = Date.now();
+    while (run && my === run.token && Date.now() - t0 < 2500 && targetsOf(s).length < s.targets.length) await new Promise((r) => setTimeout(r, 50));
+    if (!run || my !== run.token) return;
+    bring(s);
+    place(); later(80, 260, 600);
+  }
+
+  function end(why) {
+    if (!run) return;
+    const r = run; run = null;
+    (r.timers || []).forEach(clearTimeout); clearTimeout(r.moving);
+    window.removeEventListener('resize', r.onMove); window.removeEventListener('scroll', r.onMove, true);
+    ui.pinMenu(false);
+    try { r.dlg.close(); } catch (e) { /* already closed */ }
+    r.dlg.remove(); r.spot.remove();
+    if (r.start && location.hash !== r.start && why !== 'finish') location.hash = r.start;
+    FD.tour.last = why;
+    /* the demo is over (finished or skipped): Pip's welcome opens again. A stop from code (why is 'stop') leaves the screen alone. */
+    if (why !== 'stop') ui.welcome();
+  }
+
+  function start() {
+    if (run) return null;
+    ui.closeMenu();
+    const dlg = document.createElement('dialog'), spot = document.createElement('div');
+    dlg.className = 'dlg-tour at-bottom'; dlg.setAttribute('aria-labelledby', 'tour-h'); dlg.setAttribute('aria-describedby', 'tour-t');
+    dlg.innerHTML = '<div class="tour-card"><div class="tour-pip" aria-hidden="true"></div><div class="tour-main" aria-live="polite"></div><div class="tour-foot"></div></div>';
+    spot.className = 'tour-spot'; spot.setAttribute('aria-hidden', 'true'); spot.hidden = true;
+    document.body.appendChild(spot); document.body.appendChild(dlg);
+    const onMove = () => { if (!run) return; clearTimeout(run.moving); run.moving = setTimeout(place, 40); };
+    run = { dlg, spot, idx: 0, token: 0, timers: [], start: location.hash || '#/', onMove };
+    window.addEventListener('resize', onMove); window.addEventListener('scroll', onMove, true);
+    dlg.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-tour]'); if (!b || b.disabled) return;
+      if (b.dataset.tour === 'skip') end('skip');
+      else if (b.dataset.tour === 'back') show(Math.max(0, run.idx - 1));
+      else if (run.idx >= STEPS.length - 1) end('finish'); else show(run.idx + 1);
+    });
+    dlg.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' && run.idx < STEPS.length - 1) { e.preventDefault(); show(run.idx + 1); }
+      else if (e.key === 'ArrowLeft' && run.idx > 0) { e.preventDefault(); show(run.idx - 1); }
+    });
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); end('skip'); });
+    if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+    show(0);
+    return dlg;
+  }
+
+  FD.tour = { start, stop: () => end('stop'), active: () => !!run, index: () => (run ? run.idx : -1), steps: STEPS, last: '' };
+  ui.actions['tour-start'] = () => { start(); };
+})();

@@ -1,6 +1,6 @@
 {
-  "name": "Copilot Feature-dle",
-  "short_name": "Feature-dle",
+  "name": "PLAIGROUND",
+  "short_name": "PLAIGROUND",
   "description": "A friendly daily puzzle game that helps you learn Microsoft Copilot features: Know it, Use it and Prompt it. By Engage Squared.",
   "id": "./",
   "start_url": "./#/",
@@ -22,6 +22,6 @@
     { "name": "Free Play", "short_name": "Free Play", "url": "./#/free", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
     { "name": "Feature Hunt", "short_name": "Hunt", "url": "./#/hunt", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
     { "name": "Scenario Match", "short_name": "Match", "url": "./#/match", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
-    { "name": "Prompt Lab", "short_name": "Prompt Lab", "url": "./#/prompts", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+    { "name": "Prompt Pick", "short_name": "Prompt Pick", "url": "./#/prompts", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
   ]
 }

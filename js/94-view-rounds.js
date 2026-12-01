@@ -1,6 +1,6 @@
-/* Copilot Feature-dle · games of rounds in Free Play and Feature Hunt.
+/* PLAIGROUND · games of rounds in Free Play and Feature Hunt.
    A game is a few rounds (the player chooses 1 to 10 on the setup screen). Free Play deals one puzzle a round from the game modes that are ticked (Feature Hunt, Scenario Match,
-   Prompt Lab); Feature Hunt deals Feature Hunt puzzles only. Every puzzle counts the moment it is answered (its points are XP, and it joins the stats and the Feature Book),
+   Prompt Pick); Feature Hunt deals Feature Hunt puzzles only. Every puzzle counts the moment it is answered (its points are XP, and it joins the stats and the Feature Book),
    and the game is saved as it goes, so leaving never loses it. A rank-up is held until the game is over or you leave it.
    A game of one round is just a puzzle: it ends with the full answer and Play again. A longer game moves on with Next round and ends on a results page.
    The setup screens live in 94-view-modes.js; this file runs the game itself and shows its results. */
@@ -29,7 +29,7 @@
   const libCategories = () => FD.lib.categories.filter((c) => FD.lib.features.some((f) => f.category === c.name)).map((c) => c.name);
   function cleanFilters(mode, f = {}) {
     const have = libCategories();
-    return { kinds: withKinds(mode, f).kinds, difficulty: cfg.difficulties.includes(f.difficulty) ? f.difficulty : 'all', category: FD.u.selList(f.category).filter((c) => have.includes(c)), prioritise: f.prioritise !== false };
+    return { kinds: withKinds(mode, f).kinds, difficulty: FD.data.cleanDifficulties(f.difficulty), category: FD.u.selList(f.category).filter((c) => have.includes(c)), prioritise: f.prioritise !== false };
   }
 
   /* ---------- the saved game ---------- */
@@ -134,7 +134,7 @@
   }
   const endActions = () => {
     const r = eng.run, M = MODES[r.mode];
-    /* the About button for the feature is added after these, the same ending a Scenario Match or Prompt Lab question has */
+    /* the About button for the feature is added after these, the same ending a Scenario Match or Prompt Pick question has */
     if (r.total === 1) return [{ label: 'Play again', action: 'rounds-again', icon: M.icon, cls: 'btn-primary' }, { label: 'Change settings', action: 'rounds-setup', icon: 'sliders' }];
     return [{ label: last(r) ? 'See my results' : 'Next round', action: 'rounds-next', icon: 'right', after: true, cls: 'btn-primary' }];
   };
@@ -158,7 +158,7 @@
     persist();
     ui.scrollTop();
   }
-  /* a Scenario Match or Prompt Lab question, answered the way those game modes answer it. Three weaker picks and it is a miss: nothing is earned, the answer is shown, and it
+  /* a Scenario Match or Prompt Pick question, answered the way those game modes answer it. Three weaker picks and it is a miss: nothing is earned, the answer is shown, and it
      goes to Needs Another Look. */
   function mountQuestion(st) {
     const r = eng.run, { kind, scn } = st, f = FD.lib.byId[scn.feature];
@@ -227,7 +227,7 @@
           <span class="met-ic" aria-hidden="true">${FD.icon(cat.icon || 'sparkle', { size: 24 })}</span>
           <span class="met-body"><span class="met-name">${f.name}</span><span class="met-meta">${ui.kindChip(it.kind)}</span></span>
           <span class="met-go">Learn more${FD.icon('right', { size: 18 })}</span></button></li>`; })}</ul></section>
-      <div class="btn-row"><button class="btn btn-primary" type="button" data-action="rounds-again">${FD.icon('refresh', { size: 20 })}Play again</button><button class="btn btn-ghost" type="button" data-action="rounds-setup">${FD.icon('sliders', { size: 20 })}Change settings</button><a class="btn btn-ghost" href="#/stats">${FD.icon('chart', { size: 20 })}Your Stats</a></div>
+      <div class="btn-row"><button class="btn btn-primary" type="button" data-action="rounds-again">${FD.icon('refresh', { size: 20 })}Play again</button><button class="btn btn-ghost" type="button" data-action="rounds-setup">${FD.icon('sliders', { size: 20 })}Change settings</button><a class="btn btn-ghost" href="#/profile">${FD.icon('user', { size: 20 })}Your profile</a></div>
     </section></div>`);
     ui.scrollTop(); const h = $('#ss-h'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
     ui.holdRankUp(false); /* the game is over: a rank-up can pop up now */

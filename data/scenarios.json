@@ -1,7 +1,7 @@
 {
   "title": "Scenario Match",
   "updated": "2026-11-16",
-  "help": "One scenario = one question in Scenario Match, one example scenario in the Feature Book and one 'when to use it' puzzle in Packs, Free Play, Speed Round and the Daily Challenge. 'need' is the first-person ask the player reads (it must not name the feature). 'text' is how Copilot helps, shown after the answer and in the Feature Book. 'options' lists three other feature ids that look plausible but are not the best fit; use { \"feature\": id, \"why\": text } to say why one is not. Run tools\\build.ps1 to check this file; it prints friendly errors and refreshes data\\scenarios.js.",
+  "help": "One scenario = one question in Scenario Match, one example scenario in the Feature Book and one 'when to use it' puzzle in Packs, Free Play and the Daily Challenge. 'need' is the first-person ask the player reads (it must not name the feature). 'text' is how Copilot helps, shown after the answer and in the Feature Book. 'options' lists three other feature ids that look plausible but are not the best fit; use { \"feature\": id, \"why\": text } to say why one is not. Run tools\\build.ps1 to check this file; it prints friendly errors and refreshes data\\scenarios.js.",
   "scenarios": [
     {
       "id": "interp-multilingual-project-call",

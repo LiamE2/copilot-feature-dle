@@ -1,4 +1,4 @@
-/* Copilot Feature-dle · game engine (no DOM): one puzzle = one Game */
+/* PLAIGROUND · game engine (no DOM): one puzzle = one Game */
 (function () {
   'use strict';
   const FD = (window.FD = window.FD || {});
@@ -32,7 +32,6 @@
     get won() { return this.status === 'won'; }
     /* hints the player saw when they finished (this is what scoring uses) */
     get hintsUsed() { return this.status === 'won' ? this.guesses.length : this.max; }
-    get grid() { return this.guesses.map((g) => g.temp); }
     guessedIds() { return this.guesses.filter((g) => g.id).map((g) => g.id); }
 
     pause() { if (!this.pausedAt && !this.over) this.pausedAt = Date.now(); }

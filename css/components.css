@@ -1,4 +1,4 @@
-/* Copilot Feature-dle · reusable components */
+/* PLAIGROUND · reusable components */
 
 /* ---------- buttons (pills, as in the brand collateral) ---------- */
 .btn {
@@ -44,7 +44,6 @@
 .chip { display: inline-flex; align-items: center; gap: .4rem; padding: .28rem .8rem; border-radius: var(--r-pill); font: 700 .78rem/1.25 var(--font-head); background: var(--c-tint, var(--blue-10)); color: var(--navy); white-space: nowrap; }
 .chip .dot { width: .65rem; height: .65rem; border-radius: 50%; background: var(--c, var(--blue)); flex: none; }
 .chip-solid { background: var(--c); color: var(--c-ink); }
-.chip-locked { background: var(--navy-10); color: var(--grey); }
 .dots { display: inline-flex; gap: 2px; }
 .dots i { width: .42rem; height: .42rem; border-radius: 50%; background: currentColor; opacity: .3; }
 .dots i.on { opacity: 1; }
@@ -74,11 +73,12 @@ legend, .label, .field > label { display: block; padding: 0; font: 700 .9rem/1.3
 .input:focus, .select:focus, .textarea:focus { border-color: var(--blue); outline: 3px solid var(--navy); outline-offset: 2px; box-shadow: 0 0 0 2px #fff; }
 .input-lg { min-height: 60px; font-size: 1.15rem; padding-inline: 1.6rem; }
 .select { appearance: none; padding-right: 2.6rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2312134B' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .9rem center; background-size: 1.1rem; }
-/* a dropdown that waits for another one (Prompt Lab's Feature waits for its Category) is plainly switched off */
+/* a dropdown that waits for another one (Prompt Pick's Feature waits for its Category) is plainly switched off */
 .select:disabled { background-color: var(--navy-10); border-color: var(--navy-10); cursor: not-allowed; }
 .select:disabled:hover { border-color: var(--navy-10); }
 .label-hint { margin-left: .35rem; font: 500 .8rem var(--font-body); color: var(--grey); }
 .field { margin: 0 0 1.25rem; }
+.field-hint { margin: .4rem 0 0; font-size: .875rem; color: var(--grey); }
 .field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
 /* two dropdowns side by side; each .field keeps its own bottom margin, so they stack with the usual spacing on a phone */
 .field-row.pl-pick-row { gap: 0 1.25rem; }
@@ -148,10 +148,10 @@ legend, .label, .field > label { display: block; padding: 0; font: 700 .9rem/1.3
 .ring-label small { font-size: .72rem; color: var(--grey); }
 .bar { height: 12px; border-radius: var(--r-pill); background: var(--navy-10); overflow: hidden; }
 .bar > span { display: block; height: 100%; border-radius: var(--r-pill); background: var(--c); transition: width .6s ease; }
-/* Copilot Coach and Copilot Champion: the bar's colours slowly drift along it, through the same colours as the rank's border (navy, blue and purple; and the rainbow).
+/* Copilot Coach and Copilot Champion: the bar's colours slowly drift along it, through the same colours as the rank's border (blue and purple; and the rainbow).
    The gradient starts and ends on the same colour and is twice as wide as the bar, so sliding it by exactly that width loops without a jump. With motion reduced the slide
    stops and the gradient just sits there. */
-.bar.bar-coach > span { background: linear-gradient(90deg, var(--navy), var(--blue), var(--purple), var(--blue), var(--navy)) 0 0 / 200% 100%; animation: barshift 12s linear infinite; }
+.bar.bar-coach > span { background: linear-gradient(90deg, var(--blue-75), var(--purple), var(--blue-50), var(--purple-75), var(--blue-75)) 0 0 / 200% 100%; animation: barshift 12s linear infinite; }
 .bar.bar-champion > span { background: linear-gradient(90deg, #165AF1, #9C3DB3, #FA146E, #E7662E, #F3B029, #21C795, #165AF1) 0 0 / 200% 100%; animation: barshift 12s linear infinite; }
 @keyframes barshift { to { background-position: 200% 0; } }
 /* the two-fill bar of the Feature Tracker (ui.nbar): grey for every feature, diagonal stripes in the colour (with an outline) for the collected ones, and a solid fill for the
@@ -179,6 +179,11 @@ legend, .label, .field > label { display: block; padding: 0; font: 700 .9rem/1.3
 
 /* ---------- Pip + wordmark ---------- */
 .pip { overflow: visible; display: block; }
+/* Copilot Coach and Copilot Champion: Pip's gradient shifts slowly. Each stop runs through the colours of the rank, a little behind the stop before it. */
+.pg-coach { animation: pgcoach 36s linear infinite; animation-delay: calc(var(--i) * -9s); }
+.pg-champion { animation: pgchamp 48s linear infinite; animation-delay: calc(var(--i) * -8s); }
+@keyframes pgcoach { 0%, 100% { stop-color: #5083F5; } 25% { stop-color: #9C3DB3; } 50% { stop-color: #8BADF8; } 75% { stop-color: #B56EC6; } }
+@keyframes pgchamp { 0%, 100% { stop-color: #165AF1; } 16.667% { stop-color: #9C3DB3; } 33.333% { stop-color: #FA146E; } 50% { stop-color: #E7662E; } 66.667% { stop-color: #F3B029; } 83.333% { stop-color: #21C795; } }
 .pip-ears { transform-origin: 110px 96px; animation: wiggle 3.6s ease-in-out infinite; }
 .pip-eyes { transform-box: fill-box; transform-origin: center; animation: blink 5.5s infinite; }
 .pip-wave { transform-origin: 166px 166px; animation: wave 2.6s ease-in-out infinite; }
@@ -194,6 +199,10 @@ legend, .label, .field > label { display: block; padding: 0; font: 700 .9rem/1.3
 .wm-t1 { background: var(--green); color: var(--navy); }
 .wm-t2 { background: var(--yellow); color: var(--navy); }
 .wm-t3 { background: var(--pink); color: #000; }
+.wm-i { display: block; width: .5em; height: .7em; background: linear-gradient(currentColor, currentColor) 50% 0 / 100% .15em no-repeat, linear-gradient(currentColor, currentColor) 50% 100% / 100% .15em no-repeat, linear-gradient(currentColor, currentColor) 50% 50% / .21em 100% no-repeat; }
+/* the AI in PLAIGROUND is in italics wherever the name is written as text */
+.wm-i-t { font-size: 0; } /* the letter is there for copying and searching; the lines above draw it */
+i.brand-ai { font-style: italic; }
 .es-logo { display: block; height: auto; }
 .tagline { font: 700 1rem var(--font-head); }
 
@@ -220,36 +229,48 @@ dialog.dlg-wide { max-width: min(94vw, 900px); }
 .welcome-art { background: var(--blue-10); border-radius: 50% 50% var(--r-lg) var(--r-lg); padding: 1rem 1rem 0; }
 .welcome-lede { margin: 0; font-size: 1.1rem; }
 .welcome-h { margin: 0 0 .6rem; font-size: 1.1rem; }
+.welcome-h:focus { outline: none; }
+.welcome-hi { margin: 0 0 .35rem; font: 700 1.05rem var(--font-head); color: var(--blue); }
+/* the first-run question, in the place where what-you-can-do goes once it is answered */
+.welcome-name { display: grid; gap: .55rem; padding: 1rem 1.1rem; border-radius: var(--r-md); background: var(--blue-10); }
+.welcome-name label { font: 700 1rem var(--font-head); color: var(--navy); }
+.welcome-name-row { display: flex; flex-wrap: wrap; gap: .6rem; }
+.welcome-name-row .input { flex: 1 1 14rem; min-width: 0; }
+.welcome-name .field-hint { margin: 0; color: var(--navy); }
 .welcome-grid { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
 .welcome-item { display: flex; gap: .75rem; align-items: flex-start; padding: .75rem .9rem; border-radius: var(--r-md); background: var(--c-tint); }
 .welcome-item:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .welcome-ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--c); color: var(--c-ink); }
 .welcome-item strong { display: block; font: 700 .95rem var(--font-head); }
 .welcome-item div > span { display: block; font-size: .9rem; line-height: 1.45; }
-.welcome-foot { display: flex; align-items: center; gap: .5rem; margin: 0; color: var(--grey); font-size: .92rem; }
 .welcome-signin { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.25rem; margin: 1.1rem 0 0; padding: .9rem 1.1rem; border-radius: var(--r-md); background: var(--blue-10); }
 .welcome-signin > div { flex: 1 1 16rem; min-width: 0; }
 .welcome-signin strong { display: block; font: 700 .98rem var(--font-head); color: var(--navy); }
 .welcome-signin div span { display: block; font-size: .9rem; line-height: 1.45; color: var(--navy); }
 @media (max-width: 640px) { .welcome { grid-template-columns: 1fr; justify-items: start; } .welcome-grid { grid-template-columns: 1fr; } }
 
-/* ---------- rank borders: every icon gets a ring in its rank's colour; Copilot Champion glows and slowly spins ---------- */
+/* ---------- rank borders: every icon gets a ring in its rank's colour; Copilot Coach slowly turns through blue and purple, and Copilot Champion glows and slowly spins ---------- */
 .rank-ring { --rw: max(3px, calc(var(--sz, 40px) * .085)); --rg: max(2px, calc(var(--sz, 40px) * .035)); --ring: var(--blue); position: relative; display: inline-grid; place-items: center; flex: none; isolation: isolate; border-radius: 50%; width: calc(var(--sz, 40px) + 2 * (var(--rw) + var(--rg))); height: calc(var(--sz, 40px) + 2 * (var(--rw) + var(--rg))); }
 .rank-ring::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: var(--ring); }
 .rank-ring > .avatar { box-shadow: 0 0 0 var(--rg) #fff; }
 .rank-ring > .rank-lock { display: grid; place-items: center; width: var(--sz, 40px); height: var(--sz, 40px); border-radius: 50%; background: #fff; color: var(--grey); box-shadow: 0 0 0 var(--rg) #fff; }
-.rank-ring[data-rank="newcomer"]  { --ring: var(--blue); }
-.rank-ring[data-rank="explorer"]  { --ring: var(--green); }
-.rank-ring[data-rank="finder"]    { --ring: var(--yellow); }
-.rank-ring[data-rank="wizard"]    { --ring: var(--orange); }
-.rank-ring[data-rank="whisperer"] { --ring: var(--pink); }
-.rank-ring[data-rank="ace"]       { --ring: var(--purple); }
-.rank-ring[data-rank="coach"]     { --ring: linear-gradient(135deg, var(--navy) 0%, var(--blue) 55%, var(--purple) 100%); }
-.rank-ring[data-rank="champion"]  { --rainbow: conic-gradient(from 0deg, #165AF1, #9C3DB3, #FA146E, #E7662E, #F3B029, #21C795, #165AF1); --ring: var(--rainbow); }
+/* a rank's paint is also used by things that are not rings (the splash on the rank-up screen): give them .rank-paint and a data-rank */
+.rank-paint { --ring: var(--blue); }
+.rank-ring[data-rank="newcomer"],  .rank-paint[data-rank="newcomer"]  { --ring: var(--newcomer); }
+.rank-ring[data-rank="explorer"],  .rank-paint[data-rank="explorer"]  { --ring: var(--green); }
+.rank-ring[data-rank="finder"],    .rank-paint[data-rank="finder"]    { --ring: var(--yellow); }
+.rank-ring[data-rank="wizard"],    .rank-paint[data-rank="wizard"]    { --ring: var(--orange); }
+.rank-ring[data-rank="whisperer"], .rank-paint[data-rank="whisperer"] { --ring: var(--pink); }
+.rank-ring[data-rank="ace"],       .rank-paint[data-rank="ace"]       { --ring: var(--purple); }
+.rank-ring[data-rank="coach"],     .rank-paint[data-rank="coach"]     { --ring: conic-gradient(from 0deg, #5083F5, #9C3DB3, #8BADF8, #B56EC6, #5083F5); }
+.rank-ring[data-rank="coach"]::before { animation: ringspin 9s linear infinite; }
+.rank-ring[data-rank="champion"],  .rank-paint[data-rank="champion"]  { --rainbow: conic-gradient(from 0deg, #165AF1, #9C3DB3, #FA146E, #E7662E, #F3B029, #21C795, #165AF1); --ring: var(--rainbow); }
 .rank-ring[data-rank="champion"]::before { animation: ringspin 6s linear infinite; }
 .rank-ring[data-rank="champion"]::after { content: ""; position: absolute; inset: calc(var(--rw) * -.35); z-index: -2; border-radius: 50%; background: var(--rainbow); filter: blur(calc(var(--sz, 40px) * .14 + 2px)); opacity: .55; animation: ringspin 6s linear infinite, ringglow 3.4s ease-in-out infinite alternate; }
 @keyframes ringspin { to { transform: rotate(360deg); } }
 @keyframes ringglow { from { opacity: .3; } to { opacity: .65; } }
+/* Settings > Moving colours: off keeps every colour that shifts or turns still (Pip, the rank border and its glow, the road to Copilot Champion and the XP bar). Reduced motion does the same. */
+[data-shift="off"] .pg-stop, [data-shift="off"] .rank-ring::before, [data-shift="off"] .rank-ring::after, [data-shift="off"] .bar.bar-coach > span, [data-shift="off"] .bar.bar-champion > span, [data-shift="off"] .ladder li[data-rank="coach"], [data-shift="off"] .ladder li[data-rank="champion"], [data-motion="reduce"] .pg-stop { animation: none !important; }
 
 /* ---------- info bubbles: the explainers on the "Same category" / "Same level" chips of a guess ---------- */
 .info-wrap { position: relative; display: inline-flex; }
@@ -321,16 +342,70 @@ dialog.dlg-wide { max-width: min(94vw, 900px); }
 .pf-stat strong small { font: 700 .95rem var(--font-head); }
 .pf-stat span { font-weight: 500; color: var(--grey); font-size: .9rem; }
 .pf-stat > small { color: var(--grey); font-size: .8rem; }
+.pf-icon { display: inline-grid; flex: none; }
+/* the picture chooser (opened from the icon on your profile): your initials, your photo and the ready-made avatars you have won */
+.pf-pic-set { border: 0; padding: 0; margin: 0 0 1rem; min-width: 0; }
+/* the editor under your own profile: name, then a picture (initials, a ready-made avatar or your own photo) */
+.pf-edit { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 2px solid var(--line); }
+.pf-edit-h { margin: 0 0 .9rem; font-size: 1.15rem; }
+.pf-edit .field-hint { margin: .35rem 0 0; }
+.pf-pics { display: grid; grid-template-columns: repeat(auto-fill, 4rem); justify-content: start; gap: .85rem; margin: .9rem 0 .5rem; padding: 6px; }
+.pf-pic { position: relative; display: block; width: 4rem; height: 4rem; padding: 0; border-radius: 50%; background: none; cursor: pointer; transition: box-shadow .15s; }
+.pf-pic-face { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; }
+.pf-pic-face .avatar { width: 100%; height: 100%; box-shadow: none; }
+.pf-pic:hover { box-shadow: 0 0 0 3px var(--blue-50); }
+.pf-pic.is-on { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--blue); }
+.pf-pic:focus-within { outline: 3px solid var(--navy); outline-offset: 5px; }
+.pf-pic input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.pf-pic-actions { margin-top: .75rem; }
+.pf-upload:focus-within { outline: 3px solid var(--navy); outline-offset: 2px; }
+dialog.dlg-checkin { max-width: min(94vw, 580px); }
+dialog.dlg-pics { max-width: min(94vw, 520px); }
 
 /* ---------- rank-up celebration ---------- */
 .dlg-rankup { max-width: min(92vw, 460px); }
 .dlg-rankup .dlg-card { text-align: center; }
 .rankup { display: grid; justify-items: center; gap: .15rem; padding: .25rem 0 .5rem; }
-.rankup-art { display: flex; align-items: flex-end; justify-content: center; gap: 1.25rem; margin: 0 0 .75rem; padding: 1.25rem 2rem .5rem; border-radius: 50% 50% var(--r-lg) var(--r-lg); background: var(--yellow-10); }
-.rankup-avatar { align-self: center; padding: 1.1rem 0; animation: popin .7s cubic-bezier(.2, 1.4, .3, 1) .25s both; }
+/* the scene (js/90-rankup.js plays it): Pip stands right beside the player's icon. The new rank's colour fills him up, he reaches out and touches the icon's border, and the new colour spreads from
+   his hand all the way round it. Pip in the old colour and Pip in the new sit on top of each other (the new one is uncovered from the feet up), and so do the old border and the new one. */
+.rankup-art { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: clamp(.15rem, 1.2vw, .45rem); margin: 0 0 .75rem; padding: 1.25rem clamp(.6rem, 4vw, 1.25rem) .5rem; border-radius: 50% 50% var(--r-lg) var(--r-lg); background: var(--yellow-10); }
+.rankup-pip { position: relative; z-index: 4; flex: none; width: clamp(72px, 28vw, 124px); } /* above the icon, so his hand is seen touching its border */
+.rankup-pip-old, .rankup-pip-new { display: block; }
+.rankup-pip-new { position: absolute; inset: 0; clip-path: inset(100% 0 0 0); }
+.rankup-pip svg { display: block; width: 100%; height: auto; overflow: visible; }
+.rankup-pip .pip-arm { transform-box: view-box; transform-origin: 166px 166px; transform: rotate(-40deg); }
+.rankup-who { position: relative; z-index: 1; align-self: center; flex: none; display: grid; margin: 1.1rem 0; }
+.rankup-old, .rankup-new { grid-area: 1 / 1; display: grid; }
+.rankup-new { clip-path: circle(0% at 50% 50%); }
+.rankup-who.is-done .rankup-new { clip-path: none; }
+.rankup-who.is-done .rankup-old { visibility: hidden; }
+/* the splash is a ring of the new colour that spreads out from where Pip's hand touches the border */
+.rankup-splash { position: absolute; left: 0; top: 0; z-index: 3; width: 56px; height: 56px; border-radius: 50%; background: var(--ring); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); opacity: 0; pointer-events: none; }
+.rankup-art.is-done .rankup-splash { display: none; }
 .rankup-lead { margin: 0; font-weight: 500; color: var(--grey); }
-.rankup-name { margin: 0 0 .4rem; font-size: clamp(1.9rem, 1.4rem + 2.5vw, 2.6rem); color: var(--navy); animation: popin .6s cubic-bezier(.2, 1.3, .3, 1) .15s both; }
+.rankup-name { margin: 0 0 .4rem; font-size: clamp(1.9rem, 1.4rem + 2.5vw, 2.6rem); color: var(--navy); }
 
+/* ---------- the demo (js/90-tour.js): Pip's panel, and a spot on what he is talking about ---------- */
+.tour-spot { position: fixed; z-index: 90; border-radius: 16px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(18, 19, 75, .58), 0 0 0 3px #fff, 0 0 0 6px var(--yellow); transition: left .35s ease, top .35s ease, width .35s ease, height .35s ease; }
+.tour-spot[hidden] { display: none; }
+dialog.dlg-tour { position: fixed; left: 0; right: 0; margin-inline: auto; width: min(620px, calc(100vw - 1.5rem)); max-width: none; max-height: calc(100vh - 1.5rem); padding: 0; border: 0; background: transparent; overflow: visible; color: var(--navy); }
+dialog.dlg-tour.at-bottom { top: auto; bottom: calc(.75rem + env(safe-area-inset-bottom, 0px)); }
+dialog.dlg-tour::backdrop { background: transparent; }
+.tour-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .25rem 1rem; align-items: start; max-height: calc(100vh - 1.5rem); overflow-y: auto; padding: 1rem 1.25rem; background: #fff; border-radius: var(--r-lg); box-shadow: var(--shadow-lg), 0 0 0 3px var(--blue); }
+.tour-pip { grid-row: 1; padding-top: .15rem; }
+.tour-main { grid-column: 2; min-width: 0; }
+.tour-count { margin: 0 0 .1rem; font: 700 .78rem var(--font-head); letter-spacing: .08em; text-transform: uppercase; color: var(--blue); }
+.tour-main h2 { margin: 0 0 .3rem; font-size: 1.35rem; }
+.tour-main p { margin: 0; }
+.tour-main .tour-count { margin-bottom: .1rem; }
+.tour-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin-top: .6rem; }
+.tour-dots { display: flex; gap: .4rem; list-style: none; margin: 0; padding: 0; }
+.tour-dots li { width: .6rem; height: .6rem; border-radius: 50%; background: var(--navy-10); }
+.tour-dots li.is-past { background: var(--blue-50); }
+.tour-dots li.is-on { background: var(--blue); transform: scale(1.35); }
+.tour-nav { display: flex; gap: .5rem; }
+@media (max-width: 920px) { dialog.dlg-tour.at-bottom { bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + .75rem); } }
+@media (max-width: 560px) { .tour-card { grid-template-columns: 1fr; padding: .9rem 1rem; } .tour-pip { display: none; } .tour-main { grid-column: 1; } }
 /* ---------- changelog ("What's new") ---------- */
 .cl-ver { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 0 0 .6rem; }
 .cl-intro { margin: 0 0 .5rem; }
@@ -344,8 +419,12 @@ dialog.dlg-wide { max-width: min(94vw, 900px); }
 .cl-ms li { background: var(--purple-10); }
 .cl-empty { margin: 0; padding: .8rem 1rem; border-radius: var(--r-md); background: var(--purple-10); color: var(--navy); font-weight: 500; }
 .cl-ms-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .75rem; }
+.cl-when { display: inline-flex; align-items: center; gap: .3rem; }
+.cl-ms-meta { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .35rem .85rem; margin-left: auto; }
+.cl-ms a.cl-more { font: 700 .9rem var(--font-body); }
+.cl-history .cl-list { margin: .35rem 0 .5rem; }
 .cl-ms a { justify-self: start; font-weight: 700; }
-.cl-history { margin-top: 1.25rem; padding-top: .35rem; border-top: 2px solid var(--line); }
+.cl-history { margin-top: .9rem; padding-top: .1rem; border-top: 2px solid var(--line); }
 .cl-history summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font: 700 .95rem var(--font-head); color: var(--blue); }
 .cl-old h4 { margin: .8rem 0 .25rem; font-size: 1rem; }
 .cl-old h4 small { color: var(--grey); font: 400 .85rem var(--font-body); }
@@ -358,4 +437,4 @@ dialog.dlg-wide { max-width: min(94vw, 900px); }
 .toast-good { background: var(--green); color: var(--navy); }
 .confetti { position: fixed; inset: 0; z-index: 110; pointer-events: none; }
 @media (max-width: 920px) { .toasts { bottom: calc(var(--nav-h) + 1rem + env(safe-area-inset-bottom)); } dialog.dlg-sheet { margin-bottom: 0; max-width: 100vw; } .dlg-sheet .dlg-card { border-radius: var(--r-lg) var(--r-lg) 0 0; } }
-@media (max-width: 560px) { .dlg-head, .dlg-body, .dlg-foot { padding-inline: 1.1rem; } }
+@media (max-width: 560px) { .dlg-head, .dlg-body, .dlg-foot { padding-inline: 1.1rem; } .dlg-welcome .dlg-foot .btn { flex: 1 1 100%; } }

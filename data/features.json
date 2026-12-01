@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "title": "Copilot Feature-dle feature library",
+  "title": "PLAIGROUND feature library",
   "updated": "2026-10-23",
   "categories": [
     {
@@ -64,7 +64,7 @@
     {
       "id": "core",
       "name": "Core library",
-      "description": "The full Feature-dle library, from everyday favourites to expert-only gems.",
+      "description": "The full library, from everyday favourites to expert-only gems.",
       "kind": "official",
       "color": "blue",
       "icon": "sparkle"

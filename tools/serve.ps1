@@ -1,5 +1,5 @@
 <#
-  Copilot Feature-dle - tiny local web server (no Node or Python needed)
+  PLAIGROUND - tiny local web server (no Node or Python needed)
 
   Usage (from the copilot-feature-dle folder):
     powershell -ExecutionPolicy Bypass -File tools\serve.ps1                # http://localhost:8080
@@ -89,7 +89,7 @@ $mockUsers = [ordered]@{
   jordan = @{ name = 'Jordan Lee (Contractor)'; upn = 'jordan.lee@fabrikam.test'; oid = 'a4b5c6d7-e8f9-4a0b-9c1d-2e3f4a5b6c7d' }
 }
 
-Write-Host "Copilot Feature-dle is being served from $Root" -ForegroundColor Cyan
+Write-Host "PLAIGROUND is being served from $Root" -ForegroundColor Cyan
 Write-Host "  -> $prefix  (Ctrl+C to stop)" -ForegroundColor Cyan
 if ($MockAuth) { Write-Host '  -> Mock Microsoft sign-in is ON at /mock-idp (pretend people, for testing only)' -ForegroundColor Yellow }
 if ($Lan) {

@@ -1,4 +1,4 @@
-/* Copilot Feature-dle · delight: confetti in brand colours, tiny synthesised sounds, haptics */
+/* PLAIGROUND · delight: confetti in brand colours, tiny synthesised sounds, haptics */
 (function () {
   'use strict';
   const FD = (window.FD = window.FD || {});
@@ -42,7 +42,7 @@
     else { raf = 0; ctx2d.clearRect(0, 0, innerWidth, innerHeight); }
   }
 
-  /* ---------- sounds (off by default; toggle in the header or Settings) ---------- */
+  /* ---------- sounds (on by default; switched off in Settings) ---------- */
   let ac = null;
   const SOUNDS = {
     tap: [[660, 0, 0.06]],
@@ -50,7 +50,8 @@
     wrong: [[220, 0, 0.12, 'triangle'], [165, 0.1, 0.18, 'triangle']],
     win: [[523, 0, 0.12], [659, 0.1, 0.12], [784, 0.2, 0.12], [1047, 0.3, 0.3]],
     lose: [[392, 0, 0.15, 'triangle'], [330, 0.14, 0.15, 'triangle'], [262, 0.28, 0.3, 'triangle']],
-    badge: [[880, 0, 0.08], [1319, 0.08, 0.22]]
+    badge: [[880, 0, 0.08], [1319, 0.08, 0.22]],
+    whoosh: [[330, 0, 0.07], [523, 0.05, 0.1]]
   };
   function play(name) {
     if (!FD.store.settings().sound) return;

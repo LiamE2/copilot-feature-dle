@@ -1,10 +1,10 @@
-/* Copilot Feature-dle · the play modes' shared pieces (mode selector, headers, filters), Feature Hunt, Free Play and the old practice / challenge links.
+/* PLAIGROUND · the play modes' shared pieces (mode selector, headers, filters), Feature Hunt, Free Play and the old practice / challenge links.
    Feature Hunt is the hint-guessing game (Know it) and Free Play serves puzzles from any of the three game modes. Both are played in rounds (1 to 10, the player chooses):
-   their setup screens are here, and the games themselves run in 94-view-rounds.js. Scenario Match and Prompt Lab are in 98-view-quiz.js, Packs in 98-view-packs.js. */
+   their setup screens are here, and the games themselves run in 94-view-rounds.js. Scenario Match and Prompt Pick are in 98-view-quiz.js, Packs in 98-view-packs.js. */
 (function () {
   'use strict';
   const FD = (window.FD = window.FD || {});
-  const { html, flat, $, $$, mount, attrs } = FD.u;
+  const { html, flat, $, mount, attrs } = FD.u;
   const ui = FD.ui;
   const cfg = FD.config;
 
@@ -13,7 +13,7 @@
     <a href="#/free"${attrs({ 'aria-current': active === 'free' ? 'page' : null })}>${FD.icon('shuffle', { size: 18 })}Free Play</a>
     <a href="#/hunt"${attrs({ 'aria-current': active === 'hunt' ? 'page' : null })}>${FD.icon('search', { size: 18 })}Feature Hunt</a>
     <a href="#/match"${attrs({ 'aria-current': active === 'match' ? 'page' : null })}>${FD.icon('puzzle', { size: 18 })}Scenario Match</a>
-    <a href="#/prompts"${attrs({ 'aria-current': active === 'prompts' ? 'page' : null })}>${FD.icon('flask', { size: 18 })}Prompt Lab</a>
+    <a href="#/prompts"${attrs({ 'aria-current': active === 'prompts' ? 'page' : null })}>${FD.icon('flask', { size: 18 })}Prompt Pick</a>
     <a href="#/packs"${attrs({ 'aria-current': active === 'packs' ? 'page' : null })}>${FD.icon('package', { size: 18 })}Packs</a>
   </nav>`;
   const seg = ui.modeNav;
@@ -24,7 +24,7 @@
     free: ['Mix it up', 'Free Play', ui.MODE_TEXT.free],
     hunt: ['Know it', 'Feature Hunt', ui.MODE_TEXT.hunt],
     match: ['Use it', 'Scenario Match', ui.MODE_TEXT.match],
-    prompts: ['Prompt it', 'Prompt Lab', ui.MODE_TEXT.prompts],
+    prompts: ['Prompt it', 'Prompt Pick', ui.MODE_TEXT.prompts],
     packs: ['Go deeper', 'Packs', ui.MODE_TEXT.packs]
   };
   ui.modeHead = (active) => html`<header class="hub-head mode-head">${Object.keys(MODE_HEADS).map((k) => {
@@ -38,12 +38,20 @@
   /* a new puzzle always starts with the question in view */
   ui.scrollTop = () => window.scrollTo({ top: 0, behavior: FD.u.reduceMotion() ? 'auto' : 'smooth' });
 
-  /* difficulty pills: Any, then the four levels. Every level is open from the start, in every game mode. */
-  function diffPills(name, selected, o = {}) {
-    const { includeAll = true } = o;
-    const items = (includeAll ? ['all'] : []).concat(cfg.difficulties);
-    return html`<div class="pill-radios">${items.map((d) => html`<label class="pill-radio"><input type="radio" name="${name}" value="${d}"${attrs({ checked: selected === d })}><span>${d === 'all' ? 'Any' : d}</span></label>`)}</div>`;
+  /* difficulty pills: Any, then the four levels, ticked like the game modes (tick as many as you like). Nothing ticked means Any: ticking Any clears the levels, ticking a level
+     clears Any, and ticking the last level off brings Any back (the change listener below keeps them in step). Every level is open from the start, in every game mode. */
+  function diffPills(name, selected) {
+    const on = FD.data.cleanDifficulties(selected);
+    return html`<div class="pill-radios pill-multi"><label class="pill-radio"><input type="checkbox" name="${name}" value="all" data-all${attrs({ checked: !on.length })}><span>Any</span></label>${cfg.difficulties.map((d) => html`<label class="pill-radio"><input type="checkbox" name="${name}" value="${d}"${attrs({ checked: on.includes(d) })}><span>${d}</span></label>`)}</div>`;
   }
+  const readDifficulties = (form, name = 'difficulty') => FD.data.cleanDifficulties(Array.from(form.querySelectorAll(`input[name="${name}"]:checked`)).map((b) => b.value));
+  document.addEventListener('change', (e) => {
+    const box = e.target, group = box && box.closest ? box.closest('.pill-multi') : null;
+    if (!group || box.type !== 'checkbox') return;
+    const all = group.querySelector('input[data-all]'), levels = Array.from(group.querySelectorAll('input[type="checkbox"]')).filter((b) => b !== all);
+    if (box === all) { if (all.checked) levels.forEach((b) => { b.checked = false; }); else if (!levels.some((b) => b.checked)) all.checked = true; }
+    else all.checked = !levels.some((b) => b.checked);
+  }, true);
   /* which game modes a Free Play can pull puzzles from: three tick-pills, and at least one stays ticked */
   function kindPills(name, selected) {
     const on = FD.puzzles.kindsOf({ kinds: selected });
@@ -61,11 +69,11 @@
   /* the Category dropdown (it ticks any number of categories): every category that has a feature */
   const libCategories = () => FD.lib.categories.filter((c) => FD.lib.features.some((f) => f.category === c.name)).map((c) => c.name);
   const catSpec = (id, selected) => ({ id, label: 'Category', options: libCategories().map((name) => ({ value: name, label: name })), selected, allLabel: 'All categories', noun: 'categories' });
-  ui.diffPills = diffPills; ui.kindPills = kindPills; ui.keepOneKind = keepOneKind; ui.readKinds = readKinds; ui.catSpec = catSpec;
+  ui.diffPills = diffPills; ui.readDifficulties = readDifficulties; ui.kindPills = kindPills; ui.keepOneKind = keepOneKind; ui.readKinds = readKinds; ui.catSpec = catSpec;
   const plural = FD.u.plural;
 
   /* a saved difficulty or category that no longer makes sense is let go */
-  const cleanDifficulty = (d) => (cfg.difficulties.includes(d) ? d : 'all');
+  const cleanDifficulty = (d) => FD.data.cleanDifficulties(d);
   const cleanCategories = (v) => { const have = libCategories(); return FD.u.selList(v).filter((c) => have.includes(c)); };
 
   /* ---------- the setup screens of the two games of rounds ---------- */
@@ -98,18 +106,17 @@
         : q ? html`${q.wrong.length ? plural(q.wrong.length, 'weaker pick') + ' so far' : 'Not answered yet'}, waiting just as you left it`
           : html`A puzzle, waiting for you`;
     return html`<section class="card in-progress" aria-labelledby="ip-h">
-      <div class="ip-pip" aria-hidden="true">${FD.pip('think', { size: 76 })}</div>
+      <div class="ip-pip" aria-hidden="true">${FD.pip('think', { size: 52 })}</div>
       <div class="ip-body">
         <h2 id="ip-h">You have a ${M.name} game in progress</h2>
         <p>${line}</p>
-        <div class="btn-row"><button class="btn btn-primary" type="button" data-action="${mode}-resume">${FD.icon('play', { size: 20 })}Resume game</button><button class="btn btn-ghost" type="button" data-action="${mode}-discard">${FD.icon('refresh', { size: 20 })}Start a new game</button></div>
-      </div></section>`;
+      </div>
+      <button class="btn btn-primary ip-go" type="button" data-action="${mode}-resume">${FD.icon('play', { size: 20 })}Resume game</button></section>`;
   }
   const askNewGame = () => ui.confirm('Start a new game?', 'Your game in progress will be put down, and you\u2019ll get a fresh one. Rounds you\u2019ve already answered keep their XP.', 'Start a new game');
-  const focusHead = (main) => { const h = main.querySelector('h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } };
 
   /* ======================================================================== FEATURE HUNT
-     Five sneaky hints about one Copilot feature. Choose a difficulty and categories (or let Pip surprise you) and how many rounds, guess, learn. */
+     Five sneaky hints about one Copilot feature. Choose your difficulties and categories (or let Pip surprise you) and how many rounds, guess, learn. */
   const hunt = { filters: null, ctl: null, main: null };
 
   function loadHuntFilters() {
@@ -140,8 +147,7 @@
     let want = f.rounds; /* the number of rounds asked for: a narrow choice can hold the game below it without forgetting it */
     ui.rangeFill(range);
     const read = () => {
-      const d = form.querySelector('input[name="difficulty"]:checked');
-      hunt.filters = { difficulty: d ? d.value : 'all', category: ui.msel.values($('#h-cat', form)), prioritise: $('#h-pri', form).checked, rounds: want };
+      hunt.filters = { difficulty: readDifficulties(form), category: ui.msel.values($('#h-cat', form)), prioritise: $('#h-pri', form).checked, rounds: want };
       syncRounds(main, 'h', 'hunt', hunt.filters, want);
       $('#h-count', main).textContent = featuresText(FD.freeplay.pool(hunt.filters).length);
       saveHuntFilters(hunt.filters);
@@ -156,11 +162,6 @@
     });
   }
   ui.actions['hunt-resume'] = () => { if (!FD.rounds.resume('hunt')) huntSetup(hunt.main); };
-  ui.actions['hunt-discard'] = async () => {
-    if (!(await ui.confirm('Start a new game?', 'Your game in progress will be put down, and you can pick a fresh one. Rounds you\u2019ve already answered keep their XP.', 'Start a new game'))) return;
-    FD.rounds.discard('hunt');
-    huntSetup(hunt.main); focusHead(hunt.main);
-  };
 
   FD.views.hunt = {
     title: 'Feature Hunt',
@@ -200,7 +201,7 @@
   FD.views.challenge = fixedView('challenge');
 
   /* ======================================================================== FREE PLAY
-     Puzzles from any game mode (or just the ones you tick): a Feature Hunt puzzle, a Scenario Match question or a Prompt Lab question, in as many rounds as you choose. A game
+     Puzzles from any game mode (or just the ones you tick): a Feature Hunt puzzle, a Scenario Match question or a Prompt Pick question, in as many rounds as you choose. A game
      left unfinished is kept. */
   const free = { filters: null, main: null };
 
@@ -234,8 +235,7 @@
     keepOneKind(form, 'kinds');
     ui.rangeFill(range);
     const read = () => {
-      const d = form.querySelector('input[name="difficulty"]:checked');
-      free.filters = { kinds: readKinds(form, 'kinds'), difficulty: d ? d.value : 'all', category: ui.msel.values($('#f-cat', form)), prioritise: $('#f-pri', form).checked, rounds: want };
+      free.filters = { kinds: readKinds(form, 'kinds'), difficulty: readDifficulties(form), category: ui.msel.values($('#f-cat', form)), prioritise: $('#f-pri', form).checked, rounds: want };
       syncRounds(main, 'f', 'free', free.filters, want);
       $('#f-count', main).textContent = matchesText(FD.puzzles.count(free.filters));
       saveFreeFilters(free.filters);
@@ -250,11 +250,6 @@
     });
   }
   ui.actions['free-resume'] = () => { if (!FD.rounds.resume('free')) freeSetup(free.main); };
-  ui.actions['free-discard'] = async () => {
-    if (!(await ui.confirm('Start a new game?', 'Your game in progress will be put down, and you can pick a fresh one. Rounds you\u2019ve already answered keep their XP.', 'Start a new game'))) return;
-    FD.rounds.discard('free');
-    freeSetup(free.main); focusHead(free.main);
-  };
 
   FD.views.free = {
     title: 'Free Play',

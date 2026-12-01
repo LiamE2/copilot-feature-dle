@@ -1,17 +1,18 @@
-/* Copilot Feature-dle · "What's new" data loader.
+/* PLAIGROUND · "What's New" data loader.
    The words live in ONE place: data/changelog.json. tools\build.ps1 mirrors it to data/changelog.js (for file:// and the single-file edition).
-   Everyone sees the "What's new" popup once, automatically, whenever the version OR the game / Microsoft updates in that file change. */
+   Everyone sees the "What's New" popup once, automatically, whenever the version OR the game / Microsoft updates in that file change. */
 (function () {
   'use strict';
   const FD = (window.FD = window.FD || {});
   const cl = (FD.changelog = { data: null });
 
   /* "seen" is remembered as the version plus a fingerprint of what the popup says. Adding a Microsoft update or a game update
-     therefore shows it once more to everyone, even if the version number was left alone. */
+     therefore shows it once more to everyone, even if the version number was left alone. The earlier Microsoft updates are not news, so changing them shows nothing again. */
   cl.token = function token() {
     const d = cl.data;
     if (!d) return '';
-    const part = (a) => (Array.isArray(a) ? a : []).map((i) => [i && i.title, i && i.text, i && i.date, i && i.link].map((x) => x || '').join('\u241F')).join('\u241E');
+    /* a Microsoft update is a name, a short description and when (in the older wording: title, text and date), and a game update is a title and its text */
+    const part = (a) => (Array.isArray(a) ? a : []).map((i) => [i && (i.name || i.title), i && (i.description || i.text), i && (i.when || i.date), i && i.link].map((x) => x || '').join('\u241F')).join('\u241E');
     const s = [d.version, d.intro || '', part(d.game), part(d.microsoft)].join('\u241D');
     let h = 0x811c9dc5;
     for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }

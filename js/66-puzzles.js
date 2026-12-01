@@ -1,8 +1,8 @@
-/* Copilot Feature-dle · puzzles: the three game modes as one idea.
+/* PLAIGROUND · puzzles: the three game modes as one idea.
    A puzzle is one thing to answer about a Copilot feature:
      hunt   (Feature Hunt)   guess the feature from hints                      -> Know it
      match  (Scenario Match) pick the feature that fits a first-person need   -> Use it
-     prompt (Prompt Lab)     pick the best of four prompts for a scenario     -> Prompt it
+     prompt (Prompt Pick)     pick the best of four prompts for a scenario     -> Prompt it
    Free Play (a game of rounds, from any game mode), Feature Hunt (a game of rounds, hunts only), Packs and the Daily Challenge choose from these; every puzzle belongs to a feature, so the same filters
    (difficulty, categories) work for each kind. This file has no screens: it only knows what the kinds are and how to pick one. */
 (function () {
@@ -13,7 +13,7 @@
   const META = {
     hunt: { id: 'hunt', name: 'Feature Hunt', route: '#/hunt', icon: 'search', color: 'blue', verb: 'Know it' },
     match: { id: 'match', name: 'Scenario Match', route: '#/match', icon: 'puzzle', color: 'purple', verb: 'Use it' },
-    prompt: { id: 'prompt', name: 'Prompt Lab', route: '#/prompts', icon: 'flask', color: 'blue-50', verb: 'Prompt it' }
+    prompt: { id: 'prompt', name: 'Prompt Pick', route: '#/prompts', icon: 'flask', color: 'blue-50', verb: 'Prompt it' }
   };
   const isKind = (k) => KINDS.includes(k);
   const engine = (kind) => (kind === 'match' ? FD.scenarios : kind === 'prompt' ? FD.prompts : null);
@@ -69,14 +69,5 @@
     return { kind, feature: FD.lib.byId[scn.feature], scn };
   }
 
-  /* how many puzzles of each kind a feature has: the layers of the Feature Book */
-  function forFeature(f) {
-    return {
-      hunt: 1,
-      match: engine('match') && engine('match').ready ? engine('match').scenarios.filter((s) => s.feature === f.id) : [],
-      prompt: engine('prompt') && engine('prompt').ready ? engine('prompt').scenarios.filter((s) => s.feature === f.id) : []
-    };
-  }
-
-  FD.puzzles = { KINDS, META, isKind, engine, kindsOf, pool, count, pick, keyOf, forFeature, name: (k) => (META[k] ? META[k].name : '') };
+  FD.puzzles = { KINDS, META, isKind, engine, kindsOf, pool, count, pick, keyOf, name: (k) => (META[k] ? META[k].name : '') };
 })();

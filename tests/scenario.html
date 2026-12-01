@@ -2,7 +2,7 @@
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
-<title>Feature-dle scenario</title>
+<title>PLAIGROUND scenario</title>
 <style>html,body{margin:0;background:#cfd3e6}iframe{border:0;display:block;background:#fff}</style>
 </head>
 <body>
@@ -33,7 +33,8 @@
 
   /* giving up is only offered on the last hint, so take the nudges first */
   const giveUpNow = async () => { for (let i = 0; i < 5 && !q('[data-act="giveup"]') && q('[data-act="nudge"]'); i++) { q('[data-act="nudge"]').click(); await sleep(150); } q('[data-act="giveup"]').click(); };
-  if (what === 'welcome') { FD.store.resetAll(); FD.ui.welcome(); await sleep(400); }
+  /* Pip's welcome (the first-run one, asking for a name; &name=Sam answers it, to show what comes next) */
+  if (what === 'welcome') { FD.store.resetAll(); FD.ui.welcome(); await sleep(400); if (p.get('name')) { q('#wn-input').value = p.get('name'); q('#welcome-name').requestSubmit(); await sleep(400); } }
   if (what === 'mid' || what === 'win' || what === 'lose' || what === 'nudge') {
     FD.store.resetAll(); FD.store.setOnboarded(); if (what === 'win') seed(6);
     await go('#/daily'); await sleep(500);
@@ -70,7 +71,7 @@
       else if (act && act.scn && !act.state.done) { const b = q('.pl-opt[data-oi="' + act.scn.bestIndex + '"]'); if (b) { b.click(); await sleep(500); } }
     }
   }
-  /* a finished Prompt Lab game (&n=3 sets the rounds): every question answered with its best prompt, then it waits on the results page */
+  /* a finished Prompt Pick game (&n=3 sets the rounds): every question answered with its best prompt, then it waits on the results page */
   if (what === 'prompts') {
     FD.store.resetAll(); FD.store.setOnboarded();
     await go('#/prompts'); await sleep(500);
@@ -86,12 +87,89 @@
   if (what === 'more') { FD.store.resetAll(); FD.store.setOnboarded(); await go('#/'); await sleep(300); q('[data-action="more"]').click(); await sleep(300); }
   if (what === 'profile') { FD.store.resetAll(); FD.store.setOnboarded(); seed(4); await go('#/leaderboard'); await sleep(400); q('.lb-row').click(); await sleep(400); }
   if (what === 'packs') { FD.store.resetAll(); FD.store.setOnboarded(); await go('#/pack/wave-3'); await sleep(400); await giveUpNow(); await sleep(250); D().querySelector('dialog [data-dlg="yes"]').click(); await sleep(700); await go('#/packs'); await sleep(400); }
-  if (what === 'rankup') { FD.store.resetAll(); FD.store.setOnboarded(); await go('#/'); await sleep(300); FD.ui.queueRankUp(FD.config.ranks[7]); await sleep(1200); }
+  /* the rank-up scene: &rank=3 is the rank reached; it is shown finished, or at &at=1790 milliseconds into the scene (the throw is at about 1000, the landing at 1700) */
+  if (what === 'rankup') {
+    const rk = FD.config.ranks[+(p.get('rank') || 7)];
+    FD.store.resetAll(); FD.store.setOnboarded(); FD.store.profile().name = 'Sam'; FD.store.profile().xp = rk.xp; await go('#/'); await sleep(300);
+    FD.ui.queueRankUp(rk); await sleep(1300);
+    const anims = D().getAnimations();
+    if (p.get('at')) { anims.forEach((a) => { a.pause(); const t = a.effect && a.effect.target; a.currentTime = t && t.classList && t.classList.contains('dlg-card') ? 600 : +p.get('at'); }); const last = W.setTimeout(() => {}, 0); for (let i = 1; i <= last; i++) W.clearTimeout(i); /* nothing else happens: no cheer, no confetti */ }
+    else { await sleep(3200); anims.forEach((a) => { try { a.finish(); } catch (e) { /* an endless spin */ } }); await sleep(300); }
+  }
+  /* a Scenario Match (&kind=match) or Prompt Pick (&kind=prompt) question after one weaker pick, with its explanation open (&n=3 sets the rounds) */
+  if (what === 'qmid') {
+    FD.store.resetAll(); FD.store.setOnboarded(); FD.store.profile().name = 'Sam'; FD.store.profile().xp = 5600;
+    await go(p.get('kind') === 'prompt' ? '#/prompts' : '#/match'); await sleep(500);
+    const r = q('#pl-rounds'); r.value = p.get('n') || '3'; r.dispatchEvent(new W.Event('input', { bubbles: true })); await sleep(150);
+    q('#pl-form').requestSubmit(); await sleep(900);
+    const act = FD.quizUI.active, weak = act.scn.options.findIndex((o, i) => i !== act.scn.bestIndex);
+    q('.pl-opt[data-oi="' + weak + '"]').click(); await sleep(600);
+  }
+  /* Test my knowledge: &step=intro | work | tried | more | goals | scenario | multi | feature | self | done (done lands on the Your profile page, and &packs=1 goes on to Packs).
+     &role=lead &tried=chat,teams,outlook,word &more=pages &goals=meetings,time &self=c choose the answers (&never=1: someone who hasn't used Copilot, with &barriers=where,use),
+     &how=mixed gets every other scenario wrong (the default gets them all right), &run=docs1 fixes the check-in's id (so the same scenarios come up each time),
+     &second=1 records an earlier check-in first (so there is a marker for where it put you), &open=kt-why,kt-grow opens those sections of the learning profile, &miss=1 adds two missed puzzles (a Needs Another Look row in Packs), &tick=chat,word ticks those choices and &mark=1 ticks the first choice of the question being shown (&mark=best ticks the best one). */
+  const ktBank = {}; FD.assessBank.forEach((x) => { ktBank[x.id] = x; });
+  const ktWorst = (id) => { const x = ktBank[id]; if (x.kind === 'multi') return x.o.map((o, i) => (o.ok ? null : 'abcdefghijkl'[i])).filter(Boolean); let w = 0; x.o.forEach((o, i) => { if (o.s < x.o[w].s) w = i; }); return ['abcdefghijkl'[w]]; };
+  const ktRecord = (how, day) => { const E = FD.assess, run = E.start(), given = { role: ['lead'], exp: ['chat', 'teams', 'outlook', 'word'], more: ['pages'], barriers: ['where', 'use'], goals: ['time'], self: ['c'] }; for (let i = 0; i < 14 && !E.finished(run); i++) { const d = E.question(run); E.answer(run, given[d.id] || (how === 'best' ? E.best(d.id) : ktWorst(d.id))); } FD.store.recordAssessment(E.result(run), day); };
+  const ktEarlier = () => ktRecord('worst', '2026-10-05');
+  if (what === 'kt') {
+    FD.store.resetAll(); FD.store.setOnboarded(); FD.store.updateProfile({ name: 'Sam' });
+    const E = FD.assess, step = p.get('step') || 'intro', never = !!p.get('never'), list = (k, d) => (p.get(k) || d).split(',').filter(Boolean);
+    const click = async (s) => { q(s).click(); await sleep(250); }, val = async (v) => { q('input[name="kt-v"][value="' + v + '"]').click(); await sleep(80); };
+    const next = () => click('#kt-form button[type="submit"]'), cur = () => E.readRun(FD.store.profile()).cur.id;
+    if (p.get('second')) ktEarlier();
+    let nth = 0;
+    const answer = async () => {
+      const id = cur();
+      if (id === 'role') await val(p.get('role') || 'lead');
+      else if (id === 'exp') for (const v of list('tried', never ? 'none' : 'chat,teams,outlook,word')) await val(v);
+      else if (id === 'more') for (const v of list('more', 'pages')) await val(v);
+      else if (id === 'barriers') for (const v of list('barriers', 'where,use')) await val(v);
+      else if (id === 'goals') for (const g of list('goals', 'meetings,time')) await val(g);
+      else if (id === 'self') await val(p.get('self') || 'c');
+      else { const ids = p.get('how') === 'mixed' && nth++ % 2 === 0 ? ktWorst(id) : E.best(id); for (const o of ids) await val(o); }
+      await next();
+    };
+    const shown = () => { const x = ktBank[cur()]; return { scenario: !!x, multi: !!x && x.kind === 'multi', feature: !!x && !!x.feat }; };
+    const reached = { work: () => cur() === 'role', tried: () => cur() === 'exp', more: () => cur() === 'more', goals: () => cur() === 'goals', scenario: () => shown().scenario && !shown().feature, multi: () => shown().multi, feature: () => shown().feature, self: () => cur() === 'self' }[step];
+    await go('#/knowledge'); await sleep(400);
+    if (step !== 'intro') {
+      await click('#kt-go'); if (p.get('run')) FD.store.profile().active.assess.id = p.get('run');
+      for (let i = 0; i < 12 && q('#kt-form'); i++) { let there = false; try { there = !!reached && reached(); } catch (e) { there = true; } if (there) break; await answer(); }
+      await sleep(400);
+    }
+    if (p.get('open')) { for (const id of list('open', '')) { const s = D().querySelector('#' + id + ' summary'); if (s) { s.click(); await sleep(120); } } }
+    if (p.get('tick')) { for (const v of list('tick', '')) await val(v); }
+    if (p.get('mark') === 'best') { for (const o of E.best(cur())) await val(o); } else if (p.get('mark')) { q('input[name="kt-v"]').click(); await sleep(150); }
+    if (step === 'done') { await sleep(900); D().querySelectorAll('dialog[open] [data-close]').forEach((b) => b.click()); await sleep(300); W.scrollTo(0, 0); }
+    if (p.get('miss')) { const pr = FD.store.profile(), at = Date.now() - 5400000; pr.match.seen[FD.scenarios.scenarios[3].id] = { n: 1, firstTry: 0, last: at, won: 0, miss: 1 }; pr.prompts.seen[FD.prompts.scenarios[5].id] = { n: 1, firstTry: 0, last: at, won: 0, miss: 1 }; FD.store.saveNow(); }
+    if (p.get('packs')) { await go('#/packs'); await sleep(500); }
+    if (D().activeElement) D().activeElement.blur();
+  }
+  /* the monthly check-in popup, over Home */
+  if (what === 'monthly') {
+    FD.store.resetAll(); FD.store.setOnboarded(); FD.store.updateProfile({ name: 'Sam' }); ktEarlier();
+    await go('#/'); await sleep(500); FD.assessUI.monthly(); await sleep(500);
+  }
+  /* Pip's speech bubble on Home: &kind=news (the default) or &kind=checkin */
+  if (what === 'pipnote') {
+    FD.store.resetAll(); FD.store.setOnboarded(); FD.store.profile().name = 'Sam'; FD.store.profile().xp = 5600;
+    const kind = p.get('kind') || 'news';
+    FD.ui.pipNote = () => (kind === 'checkin' ? { kind: 'checkin', text: 'Monthly check-in time! Click me.', label: 'Pip has a monthly check-in for you. Open it' } : { kind: 'news', text: 'I have news! Click me.', label: 'Pip has news. Open What\u2019s New' });
+    FD.ui.renderTools(); await go('#/'); FD.ui.render(); await sleep(500);
+  }
+  /* the demo ("Take a demo") at stop number &step (1 to 8) */
+  if (what === 'tour') {
+    FD.store.resetAll(); FD.store.setOnboarded(); FD.store.profile().name = 'Sam'; FD.store.profile().xp = 5600; FD.ui.render(); FD.ui.renderTools(); /* the top bar and Home show the new rank */
+    await go('#/'); await sleep(400); FD.tour.start(); await sleep(800);
+    for (let i = 1; i < +(p.get('step') || 1); i++) { q('[data-tour="next"]').click(); await sleep(900); }
+  }
   if (what === 'changelog') { FD.store.resetAll(); FD.store.setOnboarded(); await go('#/'); await sleep(300); FD.ui.changelog(); await sleep(400); }
   /* the "Sam" profile behind the README screenshots: scenario.html?w=1280&h=1100&do=sam&hash=/free  (&meta={"free":{"rounds":3}} presets a screen's remembered choices) */
   if (what === 'sam') {
     const pr = FD.store.profile(), lib = FD.lib, now = Date.now(), byName = (n) => lib.features.find((x) => x.name === n);
-    pr.name = 'Sam'; pr.color = 'blue'; pr.xp = 3250;
+    pr.name = 'Sam'; pr.color = 'blue'; pr.xp = 5600;
     const hunt = (x, hints = 2) => { pr.collection[x.id] = { solved: 1, seen: 0, bestHints: hints, first: now, last: { won: true, hints, t: now } }; };
     const scen = (x, n) => FD.scenarios.scenarios.filter((s) => s.feature === x.id).slice(0, n).forEach((s) => { pr.match.seen[s.id] = { n: 1, firstTry: 1, last: now - 3600000, won: 1 }; });
     const prom = (x, n) => FD.prompts.scenarios.filter((s) => s.feature === x.id).slice(0, n).forEach((s) => { pr.prompts.seen[s.id] = { n: 1, firstTry: 1, last: now - 3600000, won: 1 }; });
@@ -112,11 +190,20 @@
     pr.history = [];
     if (p.get('meta')) Object.assign(FD.store.state.meta, JSON.parse(p.get('meta')));
     if (p.get('text')) FD.store.state.settings.textScale = Number(p.get('text')); /* the Text size choice: 1, 1.125, 1.25 ... */
+    if (p.get('assess')) ktRecord(p.get('assess') === 'worst' ? 'worst' : 'best', '2026-11-03');
     FD.store.saveNow();
     // a fresh load shows the seeded profile everywhere, the header included
     await new Promise((res) => { f.onload = res; W.location.reload(); });
     await waitFor(() => appReady(f.contentWindow));
     await sleep(1800);
+    /* &crowd=35  adds 35 made-up players to the leaderboards (so there are several pages), and &page=2 opens that page (the arrows and numbers in the box do the same) */
+    if (p.get('crowd')) {
+      const F2 = f.contentWindow.FD, B = F2.board, base = B.local().players, n = Math.max(0, +p.get('crowd') || 0), names = ['Aiko', 'Brett', 'Carla', 'Dev', 'Elif', 'Finn', 'Gia', 'Hugo', 'Ines', 'Jun', 'Kofi', 'Lena'];
+      const extra = Array.from({ length: n }, (_, i) => ({ id: 'crowd-' + i, sample: false, you: false, name: names[i % names.length] + ' ' + String.fromCharCode(65 + (i % 26)) + '.', color: ['blue', 'green', 'orange', 'pink', 'purple', 'red'][i % 6], played: 10 + i * 3, maxStreak: 1 + (i % 17), bestScore: 100, totalScore: 150 + i * 85, xp: i * 90, collected: 4 + i, collectedTotal: F2.lib.features.length, mastered: i % 9, achievements: 3 + (i % 20), achievementsTotal: 53, today: i % 4 === 3 ? null : { score: 40 + ((i * 7) % 90), hints: 1 + (i % 4), timeMs: 12000 + i * 1300, won: true, kind: 'hunt' } }));
+      B.local = () => B.rank(base.concat(extra));
+      F2.ui.render(); await sleep(600);
+      if (p.get('page')) { const b = q('.lb-pager [data-page="' + (+p.get('page') - 1) + '"]:not(.lb-pg-arrow)'); if (b) { b.click(); await sleep(300); } }
+    }
     /* &click=.mtile|.trk-feat  clicks each selector in turn (to open a panel before the shot) */
     for (const sel of (p.get('click') || '').split('|').filter(Boolean)) { const el = q(sel); if (el) { el.click(); await sleep(600); } }
     /* &guess=Copilot Pages  types a guess into the hunt on screen and submits it (with &hash=/play/copilot-pages it solves the puzzle, for Copilot Learning Mode) */
@@ -138,6 +225,7 @@
   }
   /* &text=1.25 picks the Text size (1, 1.125, 1.25 ...); the seeded "Sam" scenario applies it before its fresh load */
   if (what !== 'sam' && p.get('text')) { FD.store.setSetting('textScale', Number(p.get('text'))); await sleep(400); }
+  if (['welcome', 'monthly', 'changelog', 'more'].includes(what)) { await sleep(300); D().getAnimations().forEach((a) => { try { a.finish(); } catch (e) { /* an endless one */ } }); await sleep(100); }
   document.title = 'READY ' + what;
   /* &rect=selector writes that element's box (x y width height, in screenshot pixels) into the title, for cropping (read it with shot.ps1 -Dom) */
   if (p.get('rect')) { const el = q(p.get('rect')); const b = el && el.getBoundingClientRect(); document.title = 'RECT ' + (b ? [b.left, b.top, b.width, b.height].map(Math.round).join(' ') : 'none'); }
@@ -153,7 +241,7 @@
     }).filter(Boolean).join(' ');
     document.title = 'PROBE scroll=' + doc.scrollWidth + ' client=' + vw + ' trk=' + (D().getElementById('trk-detail') ? (D().getElementById('trk-detail').hidden ? 'closed' : 'open') : 'none') + ' bar=' + (D().getElementById('speed-bar') ? Math.round(D().getElementById('speed-bar').getBoundingClientRect().height) : '-') + ' out=[' + out.join(' ') + '] spill ' + spill;
   }
- } catch (e) { document.title = 'ERR ' + (e && e.message); }
+ } catch (e) { document.title = 'ERR ' + (e && e.message) + ' @ ' + String(e && e.stack).split('\n').slice(1, 4).join(' | '); }
 })();
 </script>
 </body>

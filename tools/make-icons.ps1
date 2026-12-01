@@ -1,5 +1,5 @@
 <#
-  Copilot Feature-dle - app icon generator (System.Drawing, no extra tools needed)
+  PLAIGROUND - app icon generator (System.Drawing, no extra tools needed)
   Draws Pip on Engage Squared blue at the sizes a PWA needs. Re-run after changing the design:
     powershell -ExecutionPolicy Bypass -File tools\make-icons.ps1
 #>
@@ -71,4 +71,3 @@ Draw-Icon 192 $false 'icon-192.png'
 Draw-Icon 512 $false 'icon-512.png'
 Draw-Icon 512 $true  'icon-maskable-512.png'
 Draw-Icon 180 $true  'apple-touch-icon.png'
-Draw-Icon 48  $false 'favicon-48.png'

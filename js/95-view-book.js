@@ -1,17 +1,17 @@
-/* Copilot Feature-dle · Feature Book (collection). Every feature is open: tap one to see everything about it, in three layers that match the three game modes:
+/* PLAIGROUND · Feature Book (collection). Every feature is open: tap one to see everything about it, in three layers that match the three game modes:
      Know it     (Feature Hunt: what it does and why it matters)
      Use it      (Scenario Match: the example scenarios)
-     Prompt it   (Prompt Lab: a starter prompt, and the prompts you find by playing)
+     Prompt it   (Prompt Pick: a starter prompt, and the prompts you find by playing)
    A feature is Not collected until one of its puzzles is done, Spotted if a puzzle showed its answer, Collected once any puzzle is done and Mastered once all of them are.
    The Feature Tracker at the top follows each category through all three game modes. */
 (function () {
   'use strict';
   const FD = (window.FD = window.FD || {});
-  const { html, flat, $, mount, attrs } = FD.u;
+  const { html, flat, $, mount } = FD.u;
   const ui = FD.ui;
   const META = FD.puzzles.META;
 
-  /* three pies below the text of a card: a layer's icon filling in as its puzzles are done (a feature with no Prompt Lab prompts yet has two) */
+  /* three pies below the text of a card: a layer's icon filling in as its puzzles are done (a feature with no Prompt Pick prompts yet has two) */
   function pies(L) {
     const list = FD.puzzles.KINDS.filter((k) => k !== 'prompt' || L.prompt.total);
     return html`<span class="lpies" aria-hidden="true">${list.map((k) => { const pr = FD.result.progressOf(k, L); return ui.pie(k, pr.done, pr.total, { size: 30 }); })}</span><span class="sr-only">${list.map((k) => `${META[k].verb}: ${FD.result.progressText(k, L)}.`).join(' ')}</span>`;
@@ -29,7 +29,7 @@
     </button></li>`;
   }
 
-  /* ---------- the popup: the same three layers Copilot Learning Mode shows ---------- */
+  /* ---------- the popup: the three layers of a feature (Know it, Use it, Prompt it) ---------- */
   function detail(f) {
     const p = FD.store.profile(), st = FD.scoring.bookState(p, f), cat = FD.data.catMeta(f.category);
     const d = ui.dialog({

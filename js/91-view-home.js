@@ -1,6 +1,6 @@
-/* Copilot Feature-dle · Home + Daily Challenge views.
+/* PLAIGROUND · Home + Daily Challenge views.
    The Daily Challenge is one puzzle a weekday, the same for everyone, and it can be any of the three game modes:
-   a Feature Hunt, a Scenario Match question or a Prompt Lab question. */
+   a Feature Hunt, a Scenario Match question or a Prompt Pick question. */
 (function () {
   'use strict';
   const FD = (window.FD = window.FD || {});
@@ -42,7 +42,7 @@
       const themes = lib.themes || [];
       /* this month's spotlight: this year's if there is one, otherwise the most recent year that has this month */
       const theme = themes.find((t) => t.month === nowMonth && t.year === nowYear) || themes.filter((t) => t.month === nowMonth).sort((a, b) => b.year - a.year)[0];
-      /* what the spotlight holds: its Feature Hunt puzzles, Scenario Match and Prompt Lab questions (see FD.packs in the Packs view) */
+      /* what the spotlight holds: its Feature Hunt puzzles, Scenario Match and Prompt Pick questions (see FD.packs in the Packs view) */
       const themeIds = theme ? ((FD.packs.find('spot-' + theme.id) || { ids: [] }).ids) : [];
       const themeProg = theme ? FD.store.packProgress('spot-' + theme.id, themeIds) : null;
       const tot = FD.scoring.totals(p);
@@ -81,7 +81,6 @@
         <div class="container">
           <section class="hero" aria-labelledby="home-h">
             <div class="hero-pill">
-              <p class="kicker">${FD.tagline()}</p>
               <h1 id="home-h" class="hero-title">${FD.wordmark({ cls: 'wm-hero' })}</h1>
               <p class="hero-lede">Know it, Use it, Prompt it: learn Microsoft Copilot one friendly puzzle at a time. Solve puzzles, learn something new, and build your streak.</p>
               <div class="hero-cta">
@@ -91,7 +90,7 @@
             </div>
             <div class="hero-art">
               <span class="float-tile ft1" aria-hidden="true">C</span><span class="float-tile ft2" aria-hidden="true">?</span><span class="float-tile ft3" aria-hidden="true">P</span><span class="float-tile ft4" aria-hidden="true">!</span>
-              <button class="hero-pip-btn" type="button" data-action="welcome" aria-label="Say hi to Pip (opens the welcome message)" title="Say hi to Pip">${FD.pip('hello', { size: 230, cls: 'hero-pip', color: 'yellow' })}</button>
+              ${ui.pipButton()}
             </div>
             <div class="hero-tab">${FD.logo({ width: 160 })}</div>
           </section>
@@ -116,7 +115,7 @@
             <div class="mode-grid">
               <a class="mode-card c-blue" href="#/hunt"><span class="mode-ic">${FD.icon('search', { size: 30 })}</span><h3>Feature Hunt</h3><p>${ui.MODE_TEXT.hunt}</p></a>
               <a class="mode-card c-purple" href="#/match"><span class="mode-ic">${FD.icon('puzzle', { size: 30 })}</span><h3>Scenario Match</h3><p>${ui.MODE_TEXT.match}</p></a>
-              <a class="mode-card c-blue-50" href="#/prompts"><span class="mode-ic">${FD.icon('flask', { size: 30 })}</span><h3>Prompt Lab</h3><p>${ui.MODE_TEXT.prompts}</p></a>
+              <a class="mode-card c-blue-50" href="#/prompts"><span class="mode-ic">${FD.icon('flask', { size: 30 })}</span><h3>Prompt Pick</h3><p>${ui.MODE_TEXT.prompts}</p></a>
               <a class="mode-card c-orange" href="#/free"><span class="mode-ic">${FD.icon('shuffle', { size: 30 })}</span><h3>Free Play</h3><p>${ui.MODE_TEXT.free}</p></a>
               <a class="mode-card c-red" href="#/packs"><span class="mode-ic">${FD.icon('package', { size: 30 })}</span><h3>Packs</h3><p>${ui.MODE_TEXT.packs}</p></a>
               <a class="mode-card c-green" href="#/book"><span class="mode-ic">${FD.icon('book', { size: 30 })}</span><h3>Feature Book</h3><p>${ui.MODE_TEXT.book}</p></a>
@@ -124,19 +123,19 @@
           </section>
 
           <section class="section peek" aria-labelledby="peek-h">
-            <div class="section-head"><h2 id="peek-h">Your journey</h2><a class="btn btn-link" href="#/stats">All stats ${FD.icon('right', { size: 18 })}</a></div>
+            <div class="section-head"><h2 id="peek-h">Your journey</h2><a class="btn btn-link" href="#/profile">Your profile ${FD.icon('right', { size: 18 })}</a></div>
             <div class="peek-grid">
               <div class="card peek-card"><p class="peek-label">Rank</p><p class="peek-big">${rk.rank.name}</p>${ui.rankBar(rk, 'Progress to next rank')}<p class="muted small">${p.xp} XP${rk.next ? html` \u00B7 ${rk.toNext} to ${rk.next.name}` : ' \u00B7 top rank!'}</p></div>
               <div class="card peek-card peek-ring">${ui.ring(lib.features.length ? (have / lib.features.length) * 100 : 0, { color: 'green', label: `${have}`, sub: `of ${lib.features.length}` })}<div><p class="peek-label">Collection</p><p class="muted small">Features in your Feature Book</p></div></div>
-              <div class="card peek-card"><p class="peek-label">Puzzles solved</p><p class="peek-big">${tot.solved}</p><p class="muted small">Across Feature Hunt, Scenario Match and Prompt Lab</p></div>
+              <div class="card peek-card"><p class="peek-label">Puzzles solved</p><p class="peek-big">${tot.solved}</p><p class="muted small">Across Feature Hunt, Scenario Match and Prompt Pick</p></div>
               <div class="card peek-card"><p class="peek-label">Badges</p><p class="peek-big">${earned}<small> / ${badgeDefs.length}</small></p><p class="muted small">Unlock more by exploring every corner</p></div>
             </div>
           </section>
 
           ${theme ? html`<section class="spotlight c-${theme.color || 'purple'}" aria-labelledby="spot-h">
             <div class="spot-text"><p class="eyebrow">${new Date().toLocaleDateString('en-AU', { month: 'long' })} spotlight</p><h2 id="spot-h">${theme.title}</h2><p>${theme.blurb}</p>
-              ${themeIds.length ? html`<a class="btn btn-dark" href="#/pack/spot-${theme.id}">${FD.icon('play', { size: 20 })}${themeProg.complete ? 'Play it again' : themeProg.started ? `Resume progress${themeProg.count ? ` (${themeProg.count} of ${themeProg.total})` : ''}` : `Play ${themeIds.length} ${themeIds.length === 1 ? 'puzzle' : 'puzzles'}`}</a>` : ''}</div>
-            <div class="spot-art" aria-hidden="true">${FD.pip('think', { size: 130, color: 'navy' })}</div>
+              ${themeIds.length ? html`<a class="btn btn-dark" href="#/pack/spot-${theme.id}">${FD.icon('play', { size: 20 })}${themeProg.complete ? 'View Pack' : themeProg.started ? `Play remaining (${themeProg.count} of ${themeProg.total} completed)` : `Play all ${themeIds.length} ${themeIds.length === 1 ? 'puzzle' : 'puzzles'}`}</a>` : ''}</div>
+            <div class="spot-art" aria-hidden="true">${FD.pip('think', { size: 130 })}</div>
           </section>` : ''}
 
           <section class="section how" aria-labelledby="how-h">
@@ -144,7 +143,7 @@
             <ol class="steps">
               <li class="c-blue"><span class="step-n">1</span><h3>Know it</h3><p>Feature Hunt: sneaky hints help you work out what a Copilot feature is.</p></li>
               <li class="c-purple"><span class="step-n">2</span><h3>Use it</h3><p>Scenario Match: read a real work scenario and pick the feature that fits.</p></li>
-              <li class="c-blue-50"><span class="step-n">3</span><h3>Prompt it</h3><p>Prompt Lab: pick the prompt that gets the best result from Copilot.</p></li>
+              <li class="c-blue-50"><span class="step-n">3</span><h3>Prompt it</h3><p>Prompt Pick: pick the prompt that gets the best result from Copilot.</p></li>
               <li class="c-green"><span class="step-n">4</span><h3>Collect it</h3><p>The Feature Book keeps all three together for every feature you meet.</p></li>
             </ol>
           </section>
@@ -166,7 +165,7 @@
     return () => { window.removeEventListener('pagehide', apply); apply(); };
   }
 
-  /* a Scenario Match or Prompt Lab Daily Challenge: one question, worth 50, 30 or 10 points by the pick it is found on, plus the Speed Bonus. It is saved the moment it opens,
+  /* a Scenario Match or Prompt Pick Daily Challenge: one question, worth 50, 30 or 10 points by the pick it is found on, plus the Speed Bonus. It is saved the moment it opens,
      with its own real-time clock, so leaving never loses it and the day's end still ends it. */
   function dailyQuestion(main, today, info) {
     const { kind, scenario: scn, feature: f } = info, Q = FD.quiz(kind), key = 'daily:' + today, maxTries = Q.maxTries();
@@ -188,7 +187,6 @@
       <div id="learn-host"></div></div>`);
     const actions = [
       { label: 'Free Play', href: '#/free', icon: 'shuffle', cls: 'btn-primary' },
-      { label: 'Your Stats', href: '#/stats', icon: 'chart' },
       { label: 'Leaderboard', href: '#/leaderboard', icon: 'trophy' }
     ];
     const base = { kind, feature: f, scn, number: info.number, mode: 'daily', dateKey: today };
@@ -260,8 +258,7 @@
         finished: res || null,
         actions: [
           { label: 'Free Play', href: '#/free', icon: 'shuffle', cls: 'btn-primary' },
-          { label: 'Your Stats', href: '#/stats', icon: 'chart' },
-          { label: 'Leaderboard', href: '#/leaderboard', icon: 'trophy' }
+              { label: 'Leaderboard', href: '#/leaderboard', icon: 'trophy' }
         ]
       });
       const peek = res ? null : quickPeek('daily:' + today, fresh, () => game.over || game.hintsShown > 1 || game.guesses.length > 0);

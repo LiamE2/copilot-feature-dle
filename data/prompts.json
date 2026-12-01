@@ -1,7 +1,7 @@
 {
-  "title": "Prompt Lab",
+  "title": "Prompt Pick",
   "updated": "2026-11-15",
-  "help": "One scenario = one question in Prompt Lab. Each has exactly four prompts and exactly one marked best. 'has' lists which of the four ingredients a prompt really contains (goal, context, source, expectations). Run tools\\build.ps1 to check this file; it prints friendly errors and refreshes data\\prompts.js.",
+  "help": "One scenario = one question in Prompt Pick. Each has exactly four prompts and exactly one marked best. 'has' lists which of the four ingredients a prompt really contains (goal, context, source, expectations). Run tools\\build.ps1 to check this file; it prints friendly errors and refreshes data\\prompts.js.",
   "learnMore": {
     "url": "https://support.microsoft.com/en-us/microsoft-365-copilot/get-started-writing-prompts-in-microsoft-365-copilot",
     "label": "How to write Copilot prompts"

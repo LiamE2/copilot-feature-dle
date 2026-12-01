@@ -1,4 +1,4 @@
-/* Copilot Feature-dle · feature library loader, schema normaliser and pack handling
+/* PLAIGROUND · feature library loader, schema normaliser and pack handling
    The library lives in data/features.json (see README for the schema). */
 (function () {
   'use strict';
@@ -9,7 +9,7 @@
   const BRAND_KEYS = ['blue', 'red', 'purple', 'orange', 'green', 'yellow', 'pink', 'navy'];
 
   const lib = (FD.lib = {
-    ready: false, features: [], byId: {}, categories: [], catByName: {}, packs: [], packById: {}, themes: [], meta: {}
+    ready: false, features: [], byId: {}, categories: [], catByName: {}, packs: [], packById: {}, themes: []
   });
 
   const str = (v) => (v == null ? '' : String(v).trim());
@@ -80,7 +80,6 @@
 
   /* ---------- build the live library from raw JSON ---------- */
   function build(raw) {
-    const meta = { updated: raw.updated || '', schemaVersion: raw.schemaVersion || 1, title: raw.title || '' };
     /* a monthly spotlight with no "year" belongs to the year the library was last updated */
     const themeYear = Number((/^(\d{4})/.exec(raw.updated || '') || [])[1]) || new Date().getFullYear();
     const features = (raw.features || []).map((f) => normFeature(f, 'core'));
@@ -93,7 +92,6 @@
     lib.packs = packs;
     lib.packById = Object.fromEntries(packs.map((p) => [p.id, p]));
     lib.themes = (raw.themes || []).map((t) => ({ ...t, month: Math.min(12, Math.max(1, Math.round(Number(t.month)) || 1)), year: Math.round(Number(t.year)) || themeYear }));
-    lib.meta = meta;
 
     /* categories: metadata from JSON, anything else gets a colour from the brand palette */
     const cats = [];
@@ -132,7 +130,7 @@
   const catColor = (name) => catMeta(name).color;
   function pool(o = {}) {
     return lib.features.filter((f) => {
-      if (o.difficulty && o.difficulty !== 'all' && f.difficulty !== o.difficulty) return false;
+      if (!FD.u.selHas(o.difficulty, f.difficulty)) return false; /* a difficulty, or a list of them (none ticked means any) */
       if (!FD.u.selHas(o.category, f.category)) return false; /* a category, or a list of them */
       if (o.pack && o.pack !== 'all' && !f.packs.includes(o.pack)) return false;
       if (o.tag && !f.tags.includes(o.tag)) return false;
@@ -140,8 +138,14 @@
       return true;
     });
   }
+  /* a choice of difficulties that can be trusted: a list of the levels ticked, in order. None, 'all' (an older save) or every level means any, which is an empty list; a single
+     level saved by an older version counts as a list of one. */
+  const cleanDifficulties = (v) => {
+    const want = FD.u.selList(v), list = FD.config.difficulties.filter((d) => want.includes(d));
+    return list.length >= FD.config.difficulties.length ? [] : list;
+  };
   const packFeatures = (id) => lib.features.filter((f) => f.packs.includes(id));
   const themeFeatures = (tag) => lib.features.filter((f) => f.tags.includes(tag));
 
-  FD.data = { load, build, normFeature, pool, packFeatures, themeFeatures, catMeta, catColor, DIFF_ORDER, BRAND_KEYS };
+  FD.data = { load, build, normFeature, pool, cleanDifficulties, packFeatures, themeFeatures, catMeta, catColor, DIFF_ORDER, BRAND_KEYS };
 })();

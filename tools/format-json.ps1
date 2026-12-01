@@ -1,5 +1,5 @@
 <#
-  Copilot Feature-dle - tidy data\features.json
+  PLAIGROUND - tidy data\features.json
   Rewrites the library with a friendly, stable layout (2-space indent, one hint per line, real apostrophes and
   ampersands instead of \u0027 / \u0026) so it is pleasant to edit by hand and gives clean diffs.
 

@@ -1,4 +1,4 @@
-/* Copilot Feature-dle · core helpers
+/* PLAIGROUND · core helpers
    Classic scripts on a shared FD namespace so the game also runs from file:// (no ES-module CORS issues). */
 (function () {
   'use strict';
@@ -40,8 +40,7 @@
     },
     set(k, v) {
       try { if (storage.ok) localStorage.setItem(k, v); else mem[k] = v; } catch (e) { mem[k] = v; }
-    },
-    del(k) { try { if (storage.ok) localStorage.removeItem(k); } catch (e) { /* ignore */ } delete mem[k]; }
+    }
   };
 
   /* ---------- deterministic randomness (daily challenge must be identical for everyone) ---------- */
@@ -114,8 +113,6 @@
   const slug = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many || one + 's'}`;
-  const ordinal = (n) => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const reduceMotion = () => document.documentElement.dataset.motion === 'reduce';
   /* A choice of several things (categories, features) is a list. Nothing, '' or 'all' means no limit, and a single value (a choice saved by an earlier
      version) counts as a list of one. selHas asks: does this choice allow x? */
@@ -159,8 +156,8 @@
   const attrs = (o) => raw(Object.entries(o).filter(([, v]) => v !== false && v != null && v !== '').map(([k, v]) => (v === true ? ' ' + k : ` ${k}="${esc(v)}"`)).join(''));
 
   FD.u = {
-    esc, raw, html, flat, Safe, attrs, $, $$, mount, storage, seeded, hash, shuffle, pick,
+    esc, raw, html, flat, attrs, $, $$, mount, storage, seeded, hash, shuffle, pick,
     pad2, dateKey, keyToDay, dayToKey, addDays, weekdayOfKey, msToMidnight, isWeekend, lastWeekday, prevWeekday, nextWeekday, msToNextChallenge, fmtClock, fmtCountdown, fmtSeconds, fmtDateLong, fmtDateShort,
-    clamp, uid, slug, debounce, plural, ordinal, sleep, reduceMotion, selList, selHas, copyText, download, announce, emitter
+    clamp, uid, slug, debounce, plural, reduceMotion, selList, selHas, copyText, download, announce, emitter
   };
 })();

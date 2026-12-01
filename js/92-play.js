@@ -1,4 +1,4 @@
-/* Copilot Feature-dle · the play screen (the hint card with its guesses left, Pip's extras, guess box with autocomplete, guess history, results) */
+/* PLAIGROUND · the play screen (the hint card with its guesses left, Pip's Hints, guess box with autocomplete, guess history, results) */
 (function () {
   'use strict';
   const FD = (window.FD = window.FD || {});
@@ -16,7 +16,7 @@
   };
 
   /**
-   * mount(container, game, opts) -> controller { destroy, update, suspend, wake, forceFinish }
+   * mount(container, game, opts) -> controller { destroy, update, suspend, wake }
    *   opts.mode            'daily' | 'free' | 'pack' | 'hunt'  (the way it is played: it is what the play history and the stats call it)
    *   opts.title           eyebrow text
    *   opts.dateKey         daily date key
@@ -24,7 +24,7 @@
    *   opts.finished        stored summary for an already-finished daily
    *   opts.onGuess/onFinish callbacks
    *   opts.actions         the buttons at the bottom of the finished screen (the About button is added to them): an array, or (game, data) => array
-   *   opts.headExtra       extra html under the header (a game of rounds puts its round meter here)
+   *   opts.headExtra       extra html under the header (a game of rounds puts its round tracker here)
    *   opts.persistKey      keep the running game in storage under this key, so it can be picked up again (Daily Challenge, Packs)
    *   opts.realtime        true = the clock is real elapsed time and never pauses when the player leaves (the Daily Challenge)
    *
@@ -70,7 +70,7 @@
             </form>
             <section class="history" id="history" aria-labelledby="hist-h"></section>
           </div>
-          <aside class="play-side" id="play-side" aria-label="Pip's extras">
+          <aside class="play-side" id="play-side" aria-label="Pip's Hints">
             <section class="card extras" id="extras" aria-labelledby="extras-h"></section>
           </aside>
         </div>
@@ -81,7 +81,7 @@
     const input = q('#guess-input'), list = q('#suggest'), msgEl = q('#guess-msg'), form = q('#guess-form');
 
     /* ---------- pieces ---------- */
-    /* top right: only the Daily Challenge has anything here, the Speed Bonus countdown (the difficulty and category are not shown: the category is one of Pip's extras) */
+    /* top right: only the Daily Challenge has anything here, the Speed Bonus countdown (the difficulty and category are not shown: the category is one of Pip's Hints) */
     function chipsHtml() {
       return showClock && !game.over ? ui.bonusChip(game.startedAt, game.pausedMs) : '';
     }
@@ -102,7 +102,7 @@
     function allHintsHtml() {
       return html`<h3 class="mini-h">The hints</h3><ol class="earlier-list">${game.hints.slice(0, game.won ? game.hintsUsed : cfg.maxAttempts).map((h, i) => html`<li class="c-${hintColor(i + 1)}"><span class="e-n" aria-hidden="true">${i + 1}</span><span class="sr-only">Hint ${i + 1}: </span><span class="e-t">${h}</span></li>`)}</ol>`;
     }
-    /* Pip's extras: three unlocks (category, name shape, first letters), each with a clear locked state.
+    /* Pip's Hints: three unlocks (category, name shape, first letters), each with a clear locked state.
        The first letters are shown on the name-shape tiles, so once unlocked their row is just a tick and its label. */
     function extrasHtml(isNew) {
       const n = game.over ? 5 : game.hintsShown, lvl = FD.hints.level(n);
@@ -110,7 +110,7 @@
       const row = (open, at, label, verb, body) => html`<li class="x-row ${open ? 'is-open' : 'is-locked'} ${open && isNew && !game.over && n === at ? 'is-new' : ''}">
         <span class="x-label">${FD.icon(open ? 'check' : 'lock', { size: 16 })}${label}${open && isNew && !game.over && n === at ? html`<span class="x-new">New!</span>` : ''}</span>
         ${open ? body : html`<small class="x-lock">${label} ${verb} at hint ${at}</small>`}</li>`;
-      return html`<h2 class="mini-h extras-h" id="extras-h">${FD.icon('sparkle', { size: 18 })}Pip\u2019s extras <span class="x-count">${unlocked} of 3 unlocked</span></h2>
+      return html`<h2 class="mini-h extras-h" id="extras-h">${FD.icon('sparkle', { size: 18 })}Pip\u2019s Hints <span class="x-count">${unlocked} of 3 unlocked</span></h2>
         <ul class="extras-list">
           ${row(lvl.category, 3, 'Category', 'unlocks', ui.catChip(f.category))}
           ${row(lvl.shape, 4, 'Name shape', 'unlocks', html`<div>${ui.nameTiles(f.name, lvl, false)}<small>One tile for every letter in each word</small></div>`)}
@@ -264,8 +264,8 @@
     function finish() {
       if (destroyed) return;
       clearInterval(timerId);
-      const data = { feature: f, won: game.won, expired: game.expired, hintsUsed: game.hintsUsed, timeMs: Math.round(game.activeMs), grid: game.grid, guesses: game.guesses, mode: opts.mode, dateKey: opts.dateKey, number: opts.number };
-      const out = FD.store.recordGame({ mode: opts.mode, dateKey: opts.dateKey, feature: f, won: game.won, expired: game.expired, hintsUsed: game.hintsUsed, timeMs: data.timeMs, grid: game.grid, guesses: game.guesses, typo: game.typo });
+      const data = { feature: f, won: game.won, expired: game.expired, hintsUsed: game.hintsUsed, timeMs: Math.round(game.activeMs), guesses: game.guesses, mode: opts.mode, dateKey: opts.dateKey, number: opts.number };
+      const out = FD.store.recordGame({ mode: opts.mode, dateKey: opts.dateKey, feature: f, won: game.won, expired: game.expired, hintsUsed: game.hintsUsed, timeMs: data.timeMs, guesses: game.guesses, typo: game.typo });
       Object.assign(data, out);
       if (opts.persistKey && opts.mode !== 'daily') FD.store.clearActive(opts.persistKey);
       FD.fx.play(game.won ? 'win' : 'lose'); FD.fx.haptic(game.won ? [30, 40, 60] : 120);
@@ -287,7 +287,7 @@
     if (isFinishedView) {
       drawAll(false);
       const r = opts.finished;
-      const data = { feature: f, won: r.won, expired: !!r.expired, hintsUsed: r.hints, timeMs: r.timeMs, grid: r.grid, guesses: game.guesses, mode: opts.mode, dateKey: opts.dateKey, number: opts.number, breakdown: r.breakdown || null, xp: r.xp || 0, bonusXp: r.bonusXp || [], firstTime: false, dailyStreak: FD.store.dailyStreak(), revisit: true };
+      const data = { feature: f, won: r.won, expired: !!r.expired, hintsUsed: r.hints, timeMs: r.timeMs, guesses: game.guesses, mode: opts.mode, dateKey: opts.dateKey, number: opts.number, breakdown: r.breakdown || null, xp: r.xp || 0, bonusXp: r.bonusXp || [], firstTime: false, dailyStreak: FD.store.dailyStreak(), revisit: true };
       FD.result.render(q('#result-host'), data, { actions: actionsFor(data), learnHost: q('#learn-host'), eyebrow: opts.title });
     } else if (game.over) {
       finish();
@@ -307,8 +307,7 @@
       update: () => drawAll(false),
       suspend,
       wake,
-      destroy() { suspend(); destroyed = true; clearInterval(timerId); if (unhook) { unhook(); unhook = null; } },
-      forceFinish() { if (!game.over) { game.giveUp(); finish(); } }
+      destroy() { suspend(); destroyed = true; clearInterval(timerId); if (unhook) { unhook(); unhook = null; } }
     };
   }
 

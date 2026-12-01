@@ -1,5 +1,5 @@
-/* Copilot Feature-dle · quiz engine: the two question-and-answer game modes. No DOM in here.
-   - Prompt Lab (FD.prompts, data/prompts.json): a workplace scenario and four prompts, one of them best. It trains Prompt it: how to prompt a feature.
+/* PLAIGROUND · quiz engine: the two question-and-answer game modes. No DOM in here.
+   - Prompt Pick (FD.prompts, data/prompts.json): a workplace scenario and four prompts, one of them best. It trains Prompt it: how to prompt a feature.
      The four ingredients come from Microsoft's own guidance on writing Copilot prompts: a goal, context, a source and expectations.
    - Scenario Match (FD.scenarios, data/scenarios.json): a first-person need ("I want to ...") and four Copilot features, one of them the best fit.
      It trains Use it: when to use a feature. Each scenario also shows up as an "Example scenario" in the Feature Book.
@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   const FD = (window.FD = window.FD || {});
-  const { shuffle, seeded, uid, selList } = FD.u;
+  const { shuffle, seeded, uid, selList, selHas } = FD.u;
 
   const ING = ['goal', 'context', 'source', 'expectations'];
   const ING_DEFAULT = {
@@ -19,7 +19,6 @@
   };
   const OPTIONS = 4; /* four options, exactly one of them best */
   const MAX_AGE = 14 * 24 * 3600 * 1000; /* a game left alone for two weeks is let go */
-  const isAll = (v) => !v || v === 'all';
   const str = (v, max) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max);
   const safeLink = (v) => { const s = String(v || '').trim(); return /^https:\/\/[^\s"'<>\\]+$/i.test(s) ? s : ''; };
   const ALL = Array.from({ length: OPTIONS }, (_, i) => i); /* [0, 1, 2, 3] */
@@ -37,7 +36,7 @@
 
   function makeQuiz(kind) {
     const prompt = kind === 'prompt';
-    const cfg = () => FD.config[prompt ? 'promptLab' : 'scenarioMatch'];
+    const cfg = () => FD.config[prompt ? 'promptPick' : 'scenarioMatch'];
     const q = { kind, key: prompt ? 'prompt' : 'match', ready: false, scenarios: [], byId: {}, problems: [] };
     if (prompt) { q.ingredients = []; q.learn = null; }
     const statsOf = (p) => (p && (prompt ? p.prompts : p.match)) || null;
@@ -100,7 +99,7 @@
       q.byId = Object.fromEntries(q.scenarios.map((s) => [s.id, s]));
       q.problems = problems; q.ready = true;
       if (!prompt) attachExamples();
-      if (problems.length && typeof console !== 'undefined') console.warn(`${prompt ? 'Prompt Lab (data/prompts.json)' : 'Scenario Match (data/scenarios.json)'}: ${problems.join(' | ')}`);
+      if (problems.length && typeof console !== 'undefined') console.warn(`${prompt ? 'Prompt Pick (data/prompts.json)' : 'Scenario Match (data/scenarios.json)'}: ${problems.join(' | ')}`);
       return q;
     };
     /* the Feature Book and the answer screen show a feature's scenarios as its "Example scenarios"
@@ -131,19 +130,18 @@
     q.clampRounds = (n, filter) => { const r = cfg().rounds; return Math.min(q.maxRounds(filter), Math.max(r.min, Math.round(+n || r.defaultRounds))); };
     q.maxPoints = (rounds = cfg().rounds.defaultRounds) => cfg().points[0] * q.clampRounds(rounds);
     /* 1st pick right = 50, 2nd = 30, 3rd = 10; three weaker picks and the answer is shown for no points (see FD.config) */
-    q.stars = (points, rounds) => { const m = q.maxPoints(rounds); return points >= m * 0.9 ? 3 : points >= m * 0.6 ? 2 : 1; };
 
     /* ---------- what a game can draw from ----------
-       A filter is { category, feature } for Prompt Lab and { category, difficulty } for Scenario Match. A category (or a feature) is a list of the ones allowed;
-       an empty list, 'all' or nothing means no limit. A scenario belongs to the category and difficulty of the Copilot feature it is about. */
+       A filter is { category, feature } for Prompt Pick and { category, difficulty } for Scenario Match. A category (or a feature) is a list of the ones allowed;
+       an empty list, 'all' or nothing means no limit (the difficulty is a list of the levels allowed too). A scenario belongs to the category and difficulty of the Copilot feature it is about. */
     q.pool = function (filter) {
       const f = filter || {}, cats = selList(f.category), feats = selList(f.feature);
       return q.scenarios.filter((s) => {
         const ft = FD.lib.byId[s.feature];
-        if (!ft) return !feats.length && !cats.length && isAll(f.difficulty);
+        if (!ft) return !feats.length && !cats.length && !selList(f.difficulty).length;
         if (feats.length && !feats.includes(s.feature)) return false;
         if (cats.length && !cats.includes(ft.category)) return false;
-        if (!isAll(f.difficulty) && ft.difficulty !== f.difficulty) return false;
+        if (!selHas(f.difficulty, ft.difficulty)) return false;
         return true;
       });
     };
@@ -157,12 +155,12 @@
     q.cleanFilter = function (v) {
       const o = v && typeof v === 'object' ? v : {};
       const have = q.categories(), category = selList(o.category).filter((c) => have.includes(c)).sort((a, b) => have.indexOf(a) - have.indexOf(b));
-      if (!prompt) return { category, difficulty: q.difficulties().includes(o.difficulty) ? o.difficulty : 'all' };
+      if (!prompt) return { category, difficulty: FD.data.cleanDifficulties(selList(o.difficulty).filter((d) => q.difficulties().includes(d))) };
       const allowed = category.length ? q.features(category).map((ft) => ft.id) : [];
       return { category, feature: selList(o.feature).filter((id) => allowed.includes(id)) };
     };
-    q.isFiltered = (filter) => { const f = q.cleanFilter(filter); return f.category.length > 0 || (prompt ? f.feature.length > 0 : f.difficulty !== 'all'); };
-    /* what to call a filter on screen: Prompt Lab names the feature(s) (or the categories), Scenario Match the categories. One or two are named; more are counted ("3 categories").
+    q.isFiltered = (filter) => { const f = q.cleanFilter(filter); return f.category.length > 0 || (prompt ? f.feature.length > 0 : f.difficulty.length > 0); };
+    /* what to call a filter on screen: Prompt Pick names the feature(s) (or the categories), Scenario Match the categories. One or two are named; more are counted ("3 categories").
        The difficulty is never named (no game mode names it in its heading, and the setup screen already showed it). */
     q.focusName = function (filter) {
       const f = q.cleanFilter(filter);
@@ -224,7 +222,7 @@
 
   FD.prompts = makeQuiz('prompt');
   FD.scenarios = makeQuiz('match');
-  /* the one answer to "which engine?" for a question game mode: 'prompt' -> Prompt Lab, 'match' -> Scenario Match */
+  /* the one answer to "which engine?" for a question game mode: 'prompt' -> Prompt Pick, 'match' -> Scenario Match */
   FD.quiz = (kind) => (kind === 'match' ? FD.scenarios : FD.prompts);
   /* what a feature is for, in one sentence (used to explain a weaker pick in Scenario Match) */
   FD.whatItIs = whatItIs;

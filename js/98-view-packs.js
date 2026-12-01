@@ -1,23 +1,23 @@
-/* Copilot Feature-dle · Packs: themed sets of puzzles.
+/* PLAIGROUND · Packs: themed sets of puzzles.
    A pack mixes all three game modes: Feature Hunt puzzles ("Which Copilot feature am I?", five hints), Scenario Match questions (a work scenario, pick the feature
-   that fits) and Prompt Lab questions (a scenario and four prompts). Official packs and monthly spotlights each have their own progress, and one you have already
-   played in a pack is not offered again until you finish the pack. */
+   that fits) and Prompt Pick questions (a scenario and four prompts). Official packs and monthly spotlights each have their own progress: a puzzle that is done (in the pack, or anywhere else in the game)
+   is not offered again until you finish the pack. */
 (function () {
   'use strict';
   const FD = (window.FD = window.FD || {});
-  const { html, flat, $, plural, announce } = FD.u;
+  const { html, flat, $, announce } = FD.u;
   const ui = FD.ui;
 
   const spotId = (t) => 'spot-' + t.id;
   const monthName = (m) => new Date(Date.UTC(2026, m - 1, 1)).toLocaleDateString('en-AU', { month: 'long', timeZone: 'UTC' });
 
-  /* A pack's progress lists what has been played. A Feature Hunt puzzle is saved as its feature's id (as it always was); a Scenario Match question as 'match:<scenario id>'
-     and a Prompt Lab question as 'prompt:<scenario id>'. An item's kind is 'feature' (a Feature Hunt puzzle), 'match' or 'prompt'. */
+  /* A pack's progress lists what has been played in it (a puzzle done anywhere else counts too: see FD.store.packProgress). A Feature Hunt puzzle is saved as its feature's id (as it always was); a Scenario Match question as 'match:<scenario id>'
+     and a Prompt Pick question as 'prompt:<scenario id>'. An item's kind is 'feature' (a Feature Hunt puzzle), 'match' or 'prompt'. */
   const QK = { match: 'match:', prompt: 'prompt:' };
   const QUIZ_KINDS = ['match', 'prompt'];
 
   /* What a pack (or a monthly spotlight) holds: a Feature Hunt puzzle for each of its features, then, for each of those features, one Scenario Match question (its first
-     scenario) and every Prompt Lab question about it. So a pack that holds the Copilot in Excel puzzle also holds an Excel scenario and the Excel prompts.
+     scenario) and every Prompt Pick question about it. So a pack that holds the Copilot in Excel puzzle also holds an Excel scenario and the Excel prompts.
      A pack or spotlight can choose its own questions with "scenarios" in data/features.json: a list of scenario ids, from data/scenarios.json or data/prompts.json,
      which then replaces that default (an empty list means Feature Hunt puzzles only). */
   function content(def, features) {
@@ -44,8 +44,8 @@
     pk.nPrompts = pk.items.filter((i) => i.kind === 'prompt').length;
     return pk;
   };
-  /* what a pack is made of, in the order of the game modes: "12 Feature Hunt", "12 Scenario Match", "22 Prompt Lab" */
-  const mixParts = (pk) => [pk.nFeatures ? `${pk.nFeatures} Feature Hunt` : '', pk.nMatch ? `${pk.nMatch} Scenario Match` : '', pk.nPrompts ? `${pk.nPrompts} Prompt Lab` : ''].filter(Boolean);
+  /* what a pack is made of, in the order of the game modes: "12 Feature Hunt", "12 Scenario Match", "22 Prompt Pick" */
+  const mixParts = (pk) => [pk.nFeatures ? `${pk.nFeatures} Feature Hunt` : '', pk.nMatch ? `${pk.nMatch} Scenario Match` : '', pk.nPrompts ? `${pk.nPrompts} Prompt Pick` : ''].filter(Boolean);
 
   function allPacks() {
     const lib = FD.lib;
@@ -54,7 +54,7 @@
     return { official, spots };
   }
   /* Needs Another Look is a pack made for you: the puzzles you missed, from all three game modes (see FD.scoring.lookItems): a Feature Hunt you missed, or a Scenario Match
-     or Prompt Lab question you missed in three picks. It is not progress based like the others: every time you play it, it plays whatever you have missed at that moment.
+     or Prompt Pick question you missed in three picks. It is not progress based like the others: every time you play it, it plays whatever you have missed at that moment.
      While a run is on, its list is frozen as a queue so each puzzle is played once. It only shows up in Packs when there is something in it. */
   const REVIEW = 'review';
   /* a queue key back into a pack item: a feature's id is a Feature Hunt puzzle, 'match:<id>' and 'prompt:<id>' are questions */
@@ -70,8 +70,21 @@
     const queue = e && Array.isArray(e.queue) ? e.queue : [];
     return build({ id: REVIEW, kind: 'review', name: 'Needs Another Look', blurb: 'Puzzles you missed. Get one right and it comes off your list.', color: 'orange', icon: 'refresh', items: queue.map(reviewItem).filter(Boolean), live });
   }
-  const findPack = (id) => { if (id === REVIEW) return reviewPack(); const a = allPacks(); return a.official.concat(a.spots).find((p) => p.id === id) || null; };
-  FD.packs = { all: allPacks, find: findPack, mixParts };
+  /* The packs made for you from "Test my knowledge" (see js/67-assess.js): a few of them, each a set of puzzles in a set order, with progress like any other pack. Without a
+     knowledge check there are none. They are made again from the saved check-in whenever they are needed, and always come out the same. */
+  const MINE = 'mfy-';
+  function minePacks() {
+    const a = FD.store.profile().assessment;
+    return a && FD.assess ? FD.assess.packs(a).map((d) => build(Object.assign({ kind: 'mine' }, d))) : [];
+  }
+  const findPack = (id) => {
+    if (id === REVIEW) return reviewPack();
+    if (String(id).startsWith(MINE)) return minePacks().find((p) => p.id === id) || null;
+    const a = allPacks(); return a.official.concat(a.spots).find((p) => p.id === id) || null;
+  };
+  /* the packs from the knowledge check that are still to play: one that has been finished comes off the Made for you list (it can still be opened, to see its complete screen) */
+  const minePacksOpen = () => minePacks().filter((pk) => !FD.store.packProgress(pk.id, pk.ids).complete);
+  FD.packs = { all: allPacks, find: findPack, mixParts, mine: minePacks, mineOpen: minePacksOpen };
 
   /* the monthly spotlights have a year toggle, and it only moves between years that have spotlights */
   const spotYears = () => Array.from(new Set((FD.lib.themes || []).filter((t) => FD.data.themeFeatures(t.tag).length).map((t) => t.year))).sort((a, b) => a - b);
@@ -82,16 +95,18 @@
     return ys.includes(now) ? now : (ys.filter((y) => y <= now).pop() || ys[0] || now);
   }
 
-  /* Play, or Resume progress + Start again, or Start again once it is finished */
-  function packButtons(pk, pr, empty, playLabel) {
+  /* A pack that has not been started has one button, Play all. Once any of its puzzles are done (in the pack, or anywhere else in the game) it is Play remaining, with Play all beside it
+     (which asks first, and starts the pack from nothing). Once every puzzle is done it is View Pack (its complete screen), with Replay Pack beside it, which starts it from nothing again. */
+  function packButtons(pk, pr, empty) {
     if (empty) return html`<span class="muted small">Coming soon</span>`;
-    const restart = (cls) => html`<button class="btn ${cls} btn-sm" type="button" data-action="pack-restart" data-id="${pk.id}">${FD.icon('refresh', { size: 16 })}Start again</button>`;
-    if (pr.complete) return restart('btn-dark');
-    if (pr.started) return html`<a class="btn btn-dark btn-sm" href="#/pack/${encodeURIComponent(pk.id)}">${FD.icon('play', { size: 16 })}Resume progress</a>${restart('btn-ghost')}`;
-    return html`<a class="btn btn-dark btn-sm" href="#/pack/${encodeURIComponent(pk.id)}">${FD.icon('play', { size: 16 })}${playLabel}</a>`;
+    const link = (icon, label, cls) => html`<a class="btn ${cls} btn-sm" href="#/pack/${encodeURIComponent(pk.id)}">${FD.icon(icon, { size: 16 })}${label}</a>`;
+    const again = (label) => html`<button class="btn btn-ghost btn-sm" type="button" data-action="pack-restart" data-id="${pk.id}">${FD.icon('refresh', { size: 16 })}${label}</button>`;
+    if (pr.complete) return html`${link('eye', 'View Pack', 'btn-dark')}${again('Replay Pack')}`;
+    if (pr.started) return html`${link('play', 'Play remaining', 'btn-dark')}${again('Play all')}`;
+    return link('play', 'Play all', 'btn-dark');
   }
-  /* the progress bar, how many are played, and what the pack is made of */
-  const progressBar = (pk, pr) => html`<div class="pk-prog">${ui.bar(pr.pct, 'green', `${pk.name} progress`)}<div class="pk-meta"><span class="pk-n">${pr.count} of ${pr.total} played</span><span class="pk-mixtext">${mixParts(pk).join(' + ')}</span></div></div>`;
+  /* the progress bar, how many are completed (played here, or done anywhere else), and what the pack is made of */
+  const progressBar = (pk, pr) => html`<div class="pk-prog">${ui.bar(pr.pct, 'green', `${pk.name} progress`)}<div class="pk-meta"><span class="pk-n">${pr.count} of ${pr.total} completed</span><span class="pk-mixtext">${mixParts(pk).join(' + ')}</span></div></div>`;
 
   /* an official pack: a box in the carousel */
   function packCard(pk) {
@@ -99,11 +114,11 @@
     return html`<article class="pk-card c-${pk.color}" aria-labelledby="pk-${pk.id}">
       <span class="pk-ic" aria-hidden="true">${FD.icon(pk.icon, { size: 26 })}</span>
       <div class="pk-body">
-        <h3 id="pk-${pk.id}">${pk.name}${pr.complete ? html` <span class="chip chip-solid c-green">${FD.icon('check', { size: 14 })}Completed</span>` : ''}</h3>
+        <h3 id="pk-${pk.id}">${pk.name}</h3>
         <p>${pk.blurb}</p>
         ${empty ? '' : progressBar(pk, pr)}
       </div>
-      <div class="pk-actions">${packButtons(pk, pr, empty, 'Play')}</div>
+      <div class="pk-actions">${packButtons(pk, pr, empty)}</div>
     </article>`;
   }
 
@@ -113,25 +128,42 @@
     return html`<li><article class="sp-row c-${pk.color} ${thisMonth ? 'is-now' : ''}" aria-labelledby="pk-${pk.id}">
       <span class="sp-month">${monthName(pk.month)}</span>
       <div class="sp-body">
-        <h3 id="pk-${pk.id}">${pk.name}${thisMonth ? html` <span class="chip chip-solid c-green">This month</span>` : ''}${pr.complete ? html` <span class="chip chip-solid c-green">${FD.icon('check', { size: 14 })}Completed</span>` : ''}</h3>
+        <h3 id="pk-${pk.id}">${pk.name}${thisMonth ? html` <span class="chip chip-solid c-green">This month</span>` : ''}</h3>
         <p>${pk.blurb}</p>
         ${empty ? '' : progressBar(pk, pr)}
       </div>
-      <div class="sp-actions">${packButtons(pk, pr, empty, `Play ${pk.ids.length}`)}</div>
+      <div class="sp-actions">${packButtons(pk, pr, empty)}</div>
     </article></li>`;
   }
 
-  /* Needs Another Look: a slim row made for you. It is not progress based: no progress bar and no Resume or Start again, just Play and the number of puzzles you have missed.
-     Playing it always starts a fresh run of what is on the list right now. With nothing on the list there is no row at all (see FD.views.packs). */
+  /* Needs Another Look: a row made for you, built exactly like every other pack (icon, name, why, progress bar, what it is made of and a Play button). It is the one pack that
+     does not follow what you have done elsewhere: it is only what is on your list right now, so its bar starts empty, and playing it always starts a fresh run of that list.
+     With nothing on the list there is no row at all (see FD.views.packs). */
   function reviewRow() {
     const pk = reviewPack(), left = pk.live.length;
+    /* what is on the list, in the same words every other pack uses: "3 Feature Hunt + 2 Scenario Match + 1 Prompt Pick" */
+    const list = { name: pk.name, nFeatures: pk.live.filter((k) => !k.startsWith(QK.match) && !k.startsWith(QK.prompt)).length, nMatch: pk.live.filter((k) => k.startsWith(QK.match)).length, nPrompts: pk.live.filter((k) => k.startsWith(QK.prompt)).length };
     return html`<li><article class="rv-row c-orange" aria-labelledby="pk-review">
       <span class="rv-ic" aria-hidden="true">${FD.icon('refresh', { size: 24 })}</span>
       <div class="sp-body">
         <h3 id="pk-review">${pk.name}</h3>
         <p>${pk.blurb}</p>
+        ${progressBar(list, { count: 0, total: left, pct: 0 })}
       </div>
-      <div class="sp-actions"><a class="btn btn-dark btn-sm" href="#/pack/${REVIEW}">${FD.icon('play', { size: 16 })}Play ${left}</a></div>
+      <div class="sp-actions"><a class="btn btn-dark btn-sm" href="#/pack/${REVIEW}">${FD.icon('play', { size: 16 })}Play all</a></div>
+    </article></li>`;
+  }
+  /* a pack made for you: a row with its progress, like the others, and the same buttons (Play all, Play remaining and Play all, or View Pack and Replay Pack) */
+  function mineRow(pk) {
+    const pr = FD.store.packProgress(pk.id, pk.ids);
+    return html`<li><article class="rv-row c-${pk.color}" aria-labelledby="pk-${pk.id}">
+      <span class="rv-ic" aria-hidden="true">${FD.icon(pk.icon, { size: 24 })}</span>
+      <div class="sp-body">
+        <h3 id="pk-${pk.id}">${pk.name}</h3>
+        <p>${pk.blurb}</p>
+        ${progressBar(pk, pr)}
+      </div>
+      <div class="sp-actions">${packButtons(pk, pr, false)}</div>
     </article></li>`;
   }
   const stepOk = (dir) => { const ys = spotYears(), i = ys.indexOf(currentSpotYear()); return dir < 0 ? i > 0 : i >= 0 && i < ys.length - 1; };
@@ -206,7 +238,7 @@
       return;
     }
     const pr = FD.store.packProgress(pk.id, pk.ids);
-    if (pr.started && !pr.complete && !(await ui.confirm('Start again?', `Your progress in ${pk.name} (${pr.count} of ${pr.total} played) will reset, and you\u2019ll start from the beginning.`, 'Start again'))) return;
+    if (pr.started && !pr.complete && !(await ui.confirm('Play all again?', `Your progress in ${pk.name} (${pr.count} of ${pr.total} completed) will reset, and you\u2019ll start from the first puzzle.`, 'Play all'))) return;
     FD.store.packRestart(pk.id);
     ui.go('/pack/' + encodeURIComponent(pk.id));
   };
@@ -214,12 +246,14 @@
   FD.views.packs = {
     title: 'Packs',
     render(main) {
-      const { official } = allPacks(), made = reviewPack().live.length;
-      /* Needs Another Look only shows up while there is something in it */
+      const { official } = allPacks(), made = reviewPack().live.length, mine = minePacksOpen();
+      /* Made for you holds the packs from the knowledge check, then Needs Another Look. It only shows up while there is something in it: Needs Another Look needs puzzles you
+         missed, and the others need a knowledge check (and come off the list once they are finished). */
+      const madeBody = html`<ul class="sp-list">${mine.map(mineRow)}${made ? reviewRow() : ''}</ul>`;
       main.innerHTML = flat(html`<div class="container hub">
         ${ui.modeHead('packs')}
         ${ui.modeNav('packs')}
-        ${made ? ui.section('Made for you', html`<ul class="sp-list">${reviewRow()}</ul>`, { id: 'pk-made' }) : ''}
+        ${mine.length || made ? ui.section('Made for you', madeBody, { id: 'pk-made' }) : ''}
         ${ui.section('Official packs', carousel(official), { id: 'pk-off', aside: carouselStepper(official.length) })}
         ${ui.section('Monthly spotlights', html`<div id="sp-host">${spotList()}</div>`, { id: 'pk-themes', aside: yearStepper() })}
       </div>`);
@@ -227,7 +261,7 @@
     }
   };
 
-  /* ---------- playing a pack: one puzzle at a time (a Feature Hunt puzzle, a Scenario Match question or a Prompt Lab question), never repeating one you have already played ---------- */
+  /* ---------- playing a pack: one puzzle at a time (a Feature Hunt puzzle, a Scenario Match question or a Prompt Pick question), never repeating one you have already played ---------- */
   FD.views.pack = {
     title: 'Pack',
     render(main, ctx) {
@@ -243,7 +277,7 @@
       let ctl = null, qctl = null; /* ctl: the Feature Hunt game on screen, qctl: the question on screen */
       const KEY = 'pack:' + pk.id;
       /* a pack moves on to the next puzzle (Needs Another Look too: its puzzles come from all three game modes) */
-      const nextLabel = 'Next puzzle';
+      const nextLabel = 'Next puzzle', finishLabel = review ? 'Finish run' : 'Finish pack';
       /* the same round tracker the games of rounds show, in the same place, counting puzzles: "Puzzle 3 of 46" (a pack with a single puzzle has no use for one) */
       const tracker = (pr) => (pr.total > 1 ? ui.roundTracker({ noun: 'Puzzle', n: pr.count + 1, total: pr.total }) : '');
       const sayPuzzle = (pr) => { if (pr.total > 1) announce(`Puzzle ${pr.count + 1} of ${pr.total}.`); };
@@ -251,11 +285,11 @@
 
       function complete() {
         stop();
-        const left = review ? reviewPack().live.length : 0;
+        const left = review ? reviewPack().live.length : 0, mineDone = pk.kind === 'mine';
         main.innerHTML = flat(html`<div class="container hub"><section class="card speed-summary" aria-labelledby="pk-done">
           <div class="ss-top">${FD.pip('cheer', { size: 130 })}<div><p class="eyebrow">${pk.name}</p><h1 id="pk-done">${review ? 'Run complete!' : 'Pack complete!'}</h1>
-            <p class="lede">${review ? html`You\u2019ve played all ${pk.ids.length} puzzles you missed. ${left ? html`<strong>${left}</strong> ${left === 1 ? 'is' : 'are'} still on your list: get ${left === 1 ? 'it' : 'them'} right next time and ${left === 1 ? 'it' : 'they'} will come off.` : 'Nothing is left on your list. Brilliant!'}` : `You\u2019ve played all ${pk.ids.length} puzzles in this pack (${mixParts(pk).join(', ')}). Start again to play them in a fresh order, or pick another pack.`}</p></div></div>
-          <div class="btn-row">${review ? (left ? html`<button class="btn btn-primary" type="button" data-action="pack-restart" data-id="${pk.id}">${FD.icon('refresh', { size: 20 })}Play ${left}</button>` : '') : html`<button class="btn btn-primary" type="button" data-action="pack-restart" data-id="${pk.id}">${FD.icon('refresh', { size: 20 })}Start again</button>`}<a class="btn ${review && left ? 'btn-ghost' : 'btn-primary'}" href="#/packs">${FD.icon('package', { size: 20 })}Back to Packs</a></div>
+            <p class="lede">${review ? html`You\u2019ve played all ${pk.ids.length} puzzles you missed. ${left ? html`<strong>${left}</strong> ${left === 1 ? 'is' : 'are'} still on your list: get ${left === 1 ? 'it' : 'them'} right next time and ${left === 1 ? 'it' : 'they'} will come off.` : 'Nothing is left on your list. Brilliant!'}` : mineDone ? `You\u2019ve completed all ${pk.ids.length} puzzles in this pack (${mixParts(pk).join(', ')}). It\u2019s finished, so it comes off your Made for you list. Check in again any time for new packs.` : `You\u2019ve completed all ${pk.ids.length} puzzles in this pack (${mixParts(pk).join(', ')}). Replay Pack to play them in a fresh order, or pick another pack.`}</p></div></div>
+          <div class="btn-row">${review ? (left ? html`<button class="btn btn-primary" type="button" data-action="pack-restart" data-id="${pk.id}">${FD.icon('refresh', { size: 20 })}Play all</button>` : '') : mineDone ? '' : html`<button class="btn btn-primary" type="button" data-action="pack-restart" data-id="${pk.id}">${FD.icon('refresh', { size: 20 })}Replay Pack</button>`}<a class="btn ${review && left ? 'btn-ghost' : 'btn-primary'}" href="#/packs">${FD.icon('package', { size: 20 })}Back to Packs</a>${mineDone ? html`<a class="btn btn-ghost" href="#/profile">${FD.icon('user', { size: 20 })}Your profile</a>` : ''}</div>
         </section></div>`);
         ui.scrollTop(); const h = $('#pk-done', main); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
       }
@@ -273,6 +307,7 @@
       function choose(remaining, done) {
         const open = remaining.filter((it) => it.kind === 'feature' || !it.feature || done.has(it.feature) || collectedFeature(it.feature));
         const pool = open.length ? open : remaining;
+        if (pk.ordered) return pool[0]; /* a pack made for you is played in the order it was made: easiest first */
         const recent = new Set(FD.store.profile().history.slice(0, 5).map((h) => h.id));
         const fresh = pool.filter((it) => it.kind !== 'feature' || !recent.has(it.id));
         return FD.u.pick(fresh.length ? fresh : pool);
@@ -312,10 +347,9 @@
           /* a pack never offers "Play again": you move on to the next puzzle instead */
           actions: (g, data) => {
             const back = { label: 'Back to Packs', href: '#/packs', icon: 'package' };
+            /* the last puzzle ends on the pack's complete screen (the same one every pack gets), like the last round of the other game modes */
             if (!(data.pack && data.pack.complete)) return [{ label: nextLabel, action: 'pack-next', icon: 'right', cls: 'btn-primary' }, back];
-            const left = review ? reviewPack().live.length : 0;
-            if (review) return left ? [{ label: `Play ${left}`, action: 'pack-restart', id: pk.id, icon: 'refresh', cls: 'btn-primary' }, back] : [Object.assign({ cls: 'btn-primary' }, back)];
-            return [{ label: 'Start again', action: 'pack-restart', id: pk.id, icon: 'refresh', cls: 'btn-primary' }, back];
+            return [{ label: finishLabel, action: 'pack-next', icon: 'check', cls: 'btn-primary' }, back];
           }
         });
         sayPuzzle(pr);
@@ -323,21 +357,21 @@
       }
       ui.actions['pack-next'] = () => next();
 
-      /* ---------- a Scenario Match or Prompt Lab question, shown the same way those game modes show one ---------- */
+      /* ---------- a Scenario Match or Prompt Pick question, shown the same way those game modes show one ---------- */
       function ask(it, pr, saved) {
         const kind = it.kind, Q = FD.quiz(kind), scn = Q.byId[it.id], feat = FD.lib.byId[scn.feature];
         stop();
         const order = saved && FD.quizUI.validOrder(saved.order) ? saved.order.slice() : FD.quizUI.freshOrder();
         const wrong = saved && FD.quizUI.validOrder(saved.order) && Array.isArray(saved.wrong) ? saved.wrong : [];
         main.innerHTML = flat(html`<div class="container play-wrap pl-wrap">${FD.quizUI.head(kind, [pk.name, FD.puzzles.name(kind)])}${tracker(pr)}<div id="pl-body"></div></div>`);
-        /* the question in play is saved after every pick, so leaving never loses it (the pack then offers Resume progress) */
+        /* the question in play is saved after every pick, so leaving never loses it (the pack then offers Play remaining) */
         const keep = () => { if (qctl) FD.store.setActive(KEY, { kind, id: scn.id, order: qctl.state.order, wrong: qctl.state.wrong, savedAt: Date.now() }); };
         let finished = false;
         qctl = FD.quizUI.mount($('#pl-body', main), {
           kind, scn, order, wrong,
           onWrong: keep,
           /* the question counts the moment it is answered, exactly as in its own game mode: its points are XP, and it is added to your play history. Three weaker picks and it is a miss:
-             nothing is earned, the answer is shown and it goes to Needs Another Look (it still counts as played in the pack). */
+             nothing is earned, the answer is shown and it goes to Needs Another Look (it still counts as completed in the pack). */
           record: ({ tries, points, solved }) => {
             const out = FD.store.recordQuizRound(kind, { id: scn.id, tries, points, solved: solved !== false }, feat, { mode: 'pack' });
             FD.store.clearActive(KEY);
@@ -347,14 +381,11 @@
           finish: () => {
             const after = FD.store.packProgress(pk.id, pk.ids);
             const back = html`<a class="btn btn-ghost" href="#/packs">${FD.icon('package', { size: 20 })}Back to Packs</a>`;
-            const left = review ? reviewPack().live.length : 0;
-            /* the last puzzle of a pack offers Start again; the last of a Needs Another Look run offers a fresh run of what is still missed (or just the way back, when nothing is) */
+            /* the last puzzle ends on the pack's complete screen: Finish takes you there (the same screen every pack gets), like the last round of the other game modes */
             const buttons = after.complete
-              ? (review
-                ? (left ? html`<button class="btn btn-primary" type="button" data-action="pack-restart" data-id="${pk.id}" id="pl-next">${FD.icon('refresh', { size: 20 })}Play ${left}</button>${back}` : html`<a class="btn btn-primary" href="#/packs" data-q-focus>${FD.icon('package', { size: 20 })}Back to Packs</a>`)
-                : html`<button class="btn btn-primary" type="button" data-action="pack-restart" data-id="${pk.id}" id="pl-next">${FD.icon('refresh', { size: 20 })}Start again</button>${back}`)
+              ? html`<button class="btn btn-primary" type="button" data-action="pack-next" id="pl-next">${finishLabel} ${FD.icon('check', { size: 18 })}</button>${back}`
               : html`<button class="btn btn-primary" type="button" data-action="pack-next" id="pl-next">${nextLabel} ${FD.icon('right', { size: 18 })}</button>${back}`;
-            const note = html`<p class="note c-purple pk-note">${FD.icon('package', { size: 18 })}<span>${after.complete ? html`<strong>${pk.name} complete!</strong> You\u2019ve played everything in it.` : html`${pk.name}: <strong>${after.count} of ${after.total}</strong> played`}</span></p>`;
+            const note = html`<p class="note c-purple pk-note">${FD.icon('package', { size: 18 })}<span>${after.complete ? html`<strong>${pk.name} complete!</strong> You\u2019ve completed everything in it.` : html`${pk.name}: <strong>${after.count} of ${after.total}</strong> completed`}</span></p>`;
             if (finished) setTimeout(packFinished, 0); /* after this answer's own celebration has been queued */
             return { buttons, note };
           }

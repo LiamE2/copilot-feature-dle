@@ -1,8 +1,8 @@
-/* Copilot Feature-dle · UI kit: delegated actions, router, dialogs, toasts, shell (header / nav / footer), shared components */
+/* PLAIGROUND · UI kit: delegated actions, router, dialogs, toasts, shell (header / nav / footer), shared components */
 (function () {
   'use strict';
   const FD = (window.FD = window.FD || {});
-  const { html, raw, esc, flat, $, $$, mount, announce } = FD.u;
+  const { html, flat, $, $$, mount, announce } = FD.u;
   const ui = (FD.ui = { actions: {} });
   FD.views = {};
 
@@ -38,32 +38,50 @@
 
   /* lock: a choice that has to be made. There is no close button, and Esc or a click outside does nothing, so the buttons are the only way out.
      titleId: the caller puts the dialog's name inside the body itself (an element with this id), so the header holds only the close button (a player profile does this, to
-     show the name beside the player's icon). */
+     show the name beside the player's icon).
+     d.setActions(list): swaps the buttons along the bottom (an empty list takes the footer away), for a dialog that moves from one step to the next. */
   ui.dialog = ({ title, body, actions = [], cls = '', onClose, lock = false, titleId = '' }) => {
     const d = document.createElement('dialog');
+    const foot = (list) => list.length ? html`<footer class="dlg-foot">${list.map((a) => html`<button class="btn ${a.cls || 'btn-ghost'}" type="button" data-dlg="${a.id}">${a.label}</button>`)}</footer>` : '';
     d.className = 'dlg ' + cls;
     const id = titleId || 'dlg-' + Math.random().toString(36).slice(2, 7);
     d.setAttribute('aria-labelledby', id);
     d.innerHTML = flat(html`<div class="dlg-card">
       <header class="dlg-head${titleId ? ' dlg-head-bare' : ''}">${titleId ? '' : html`<h2 id="${id}">${title}</h2>`}${lock ? '' : html`<button class="btn btn-icon btn-ghost" type="button" data-close aria-label="Close dialog">${FD.icon('x')}</button>`}</header>
       <div class="dlg-body">${body}</div>
-      ${actions.length ? html`<footer class="dlg-foot">${actions.map((a) => html`<button class="btn ${a.cls || 'btn-ghost'}" type="button" data-dlg="${a.id}">${a.label}</button>`)}</footer>` : ''}
+      ${foot(actions)}
     </div>`);
     document.body.appendChild(d);
     let done = false;
     const end = (v) => { if (done) return; done = true; try { d.close(); } catch (e) { /* already closed */ } d.remove(); if (onClose) onClose(v); };
-    d.addEventListener('click', (e) => { if (e.target === d && !lock) end(''); });
+    /* a click closes it only when the press began on the backdrop too: dragging to select text and letting go outside the box must not close it */
+    let pressed = null;
+    d.addEventListener('pointerdown', (e) => { pressed = e.target === d; });
+    d.addEventListener('click', (e) => { if (e.target === d && pressed !== false && !lock) end(''); pressed = null; });
     if (lock) d.addEventListener('cancel', (e) => e.preventDefault());
     d.addEventListener('close', () => end(d.returnValue));
     const x = d.querySelector('[data-close]');
     if (x) x.addEventListener('click', () => end(''));
     d.querySelectorAll('[data-dlg]').forEach((b) => b.addEventListener('click', () => end(b.dataset.dlg)));
+    d.setActions = (list) => {
+      const card = d.querySelector('.dlg-card'), old = card.querySelector('.dlg-foot');
+      if (old) old.remove();
+      if (!list.length) return;
+      card.insertAdjacentHTML('beforeend', flat(foot(list)));
+      card.querySelectorAll('.dlg-foot [data-dlg]').forEach((b) => b.addEventListener('click', () => end(b.dataset.dlg)));
+    };
     if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
-    /* a long message with nothing to tab to still has to be scrollable from the keyboard */
+    /* a long message with nothing to tab to still has to be scrollable from the keyboard (d.fixScroll() looks again, for a dialog whose body has changed) */
     const scroller = d.querySelector('.dlg-body');
-    if (scroller && scroller.scrollHeight > scroller.clientHeight + 1 && !scroller.querySelector('a[href], button, input, select, textarea, summary, [tabindex]')) {
-      scroller.tabIndex = 0; scroller.setAttribute('role', 'region'); scroller.setAttribute('aria-labelledby', id);
-    }
+    let stop = false;
+    d.fixScroll = () => {
+      if (!scroller) return;
+      const tabbable = !!scroller.querySelector('a[href], button, input:not([disabled]), select, textarea, summary, [tabindex]:not([tabindex="-1"])');
+      const need = scroller.scrollHeight > scroller.clientHeight + 1 && !tabbable;
+      if (need && !stop) { scroller.tabIndex = 0; scroller.setAttribute('role', 'region'); scroller.setAttribute('aria-labelledby', id); stop = true; }
+      else if (!need && stop) { scroller.removeAttribute('tabindex'); scroller.removeAttribute('role'); scroller.removeAttribute('aria-labelledby'); stop = false; }
+    };
+    d.fixScroll();
     return d;
   };
   ui.confirm = (title, message, okLabel = 'Yes', danger = false) => new Promise((res) => {
@@ -92,7 +110,7 @@
   const STATE_ICON = { new: 'minus', spotted: 'eye', collected: 'check', mastered: 'crown' };
   ui.stateChip = (state, color) => html`<span class="fstate is-${state}${color ? ' c-' + color : ''}">${FD.icon(STATE_ICON[state] || 'minus', { size: 14 })}${ui.STATE_TEXT[state] || ui.STATE_TEXT.new}</span>`;
 
-  /* A layer's icon that fills in like a pie chart as its puzzles are done: Know it (Feature Hunt), Use it (Scenario Match) or Prompt it (Prompt Lab).
+  /* A layer's icon that fills in like a pie chart as its puzzles are done: Know it (Feature Hunt), Use it (Scenario Match) or Prompt it (Prompt Pick).
      One puzzle done of two is half a pie. The icon is drawn twice, once on the empty part and once (in the fill's own text colour) on the filled part. */
   ui.pie = (kind, done, total, o = {}) => {
     const M = FD.puzzles.META[kind], size = o.size || 28, d = Math.max(0, Math.min(done, total)), pct = total ? Math.round((d / total) * 100) : 0;
@@ -241,7 +259,7 @@
   });
 
   ui.tempChip = (t) => {
-    const m = { hot: ['flame', 'Hot', 'orange'], warm: ['sun', 'Warm', 'yellow'], cold: ['snow', 'Cold', 'blue-50'], correct: ['check', 'Correct', 'green'], skip: ['bulb', 'Nudge', 'grey-10'], time: ['timer', 'Time\u2019s up', 'grey-10'] }[t] || ['snow', 'Cold', 'blue-50'];
+    const m = { hot: ['flame', 'Hot'], warm: ['sun', 'Warm'], cold: ['snow', 'Cold'], correct: ['check', 'Correct'], skip: ['bulb', 'Nudge'] }[t] || ['snow', 'Cold'];
     return html`<span class="chip chip-solid temp temp-${t}">${FD.icon(m[0], { size: 16 })}${m[1]}</span>`;
   };
 
@@ -258,7 +276,7 @@
   const SHIFTING = { coach: 'bar-coach', champion: 'bar-champion' };
   ui.rankBar = (rk, label = 'Progress to the next rank') => ui.bar(rk.pct, rk.rank.color, label, SHIFTING[rk.rank.id] || '');
 
-  /* The round tracker: one line, the same in every game of rounds (Free Play, Feature Hunt, Scenario Match, Prompt Lab) and in Packs, and always in the same place, under the heading.
+  /* The round tracker: one line, the same in every game of rounds (Free Play, Feature Hunt, Scenario Match, Prompt Pick) and in Packs, and always in the same place, under the heading.
      It says which round you are on in plain words ("Round 2 of 5"; a pack counts puzzles, so it says "Puzzle 2 of 46") and, where a game keeps score, the points so far. Nothing else
      in the heading says the round. o = { noun, n, total, points } (leave points out when there is no running score). */
   const trackPoints = (p) => html`<strong>${p}</strong> ${p === 1 ? 'point' : 'points'}`;
@@ -273,7 +291,7 @@
   };
 
   /* answer / name-shape tiles. lvl = FD.hints.level(n); reveal = show the whole answer (flip).
-     --ml is the longest word's tile count, so a narrow card (Pip's extras) can shrink its tiles to fit instead of growing wider than its column. */
+     --ml is the longest word's tile count, so a narrow card (Pip's Hints) can shrink its tiles to fit instead of growing wider than its column. */
   ui.nameTiles = (name, lvl, reveal) => {
     const words = FD.hints.shape(name);
     let idx = 0, label;
@@ -331,7 +349,7 @@
     if (my !== token) { if (typeof res === 'function') res(); return; }
     cleanup = typeof res === 'function' ? res : null;
     const t = ctx.title || route.view.title || '';
-    document.title = (t ? t + ' \u00B7 ' : '') + 'Copilot Feature-dle';
+    document.title = (t ? t + ' \u00B7 ' : '') + FD.name;
     ui.markNav(path);
     const h1 = main.querySelector('h1');
     if (h1) { h1.setAttribute('tabindex', '-1'); h1.focus({ preventScroll: true }); }
@@ -345,18 +363,15 @@
   const NAV = [
     { href: '#/', label: 'Home', icon: 'home', re: /^\/$/ },
     { href: '#/daily', label: 'Daily', icon: 'calendar', re: /^\/daily/ },
-    { href: '#/free', label: 'Play', icon: 'shuffle', re: /^\/(hunt|match|prompts|free|speed|packs|pack|team|play|c)(\/|$)/ },
+    { href: '#/free', label: 'Play', icon: 'shuffle', re: /^\/(hunt|match|prompts|free|speed|packs|pack|knowledge|team|play|c)(\/|$)/ },
     { href: '#/book', label: 'Feature Book', short: 'Book', icon: 'book', re: /^\/(book|ask)(\/|$)/ },
-    { href: '#/stats', label: 'Stats', icon: 'chart', re: /^\/stats/ },
-    { href: '#/leaderboard', label: 'Leaderboard', icon: 'trophy', re: /^\/leaderboard/ },
-    { href: '#/about', label: 'About', icon: 'info', re: /^\/about/ }
+    { href: '#/leaderboard', label: 'Leaderboard', icon: 'trophy', re: /^\/leaderboard/ }
   ];
-  /* the phone's "More" sheet: the bottom bar has Home, Daily, Play and Feature Book (every game mode is on the Play tab), so only the rest is here */
+  /* the phone's "More" sheet: the bottom bar has Home, Daily, Play and Feature Book (every game mode is on the Play tab), so only the rest is here (About is in the profile menu) */
   const MORE = [
-    { href: '#/stats', label: 'Stats & badges', icon: 'chart' },
+    { href: '#/profile', label: 'Your profile, stats & badges', icon: 'user' },
     { href: '#/leaderboard', label: 'Leaderboard', icon: 'trophy' },
-    { href: '#/settings', label: 'Settings', icon: 'sliders' },
-    { href: '#/about', label: 'About & how to play', icon: 'info' }
+    { href: '#/settings', label: 'Settings', icon: 'sliders' }
   ];
 
   ui.markNav = (path) => {
@@ -366,27 +381,74 @@
     });
   };
 
-  /* the top bar is just the sound switch and your profile: the Daily streak lives on the home tile and the stats page.
-     A guest who could sign in sees a Microsoft sign-in button where the profile would be. */
+  /* The top bar is your profile menu: your icon, name and rank open a short list (your profile, What's New, About and Settings).
+     The Daily streak lives on the home tile and the profile page. A guest who could sign in finds "Sign in with Microsoft" at the top of the list.
+     It is a plain disclosure (a button that shows and hides a list of links and buttons): Enter, Space or Down opens it, the arrow keys move through it, Esc closes it and
+     gives focus back to the button, and so does moving away or clicking elsewhere. The bar is drawn again whenever anything is saved, so it remembers whether it was open. */
+  let menuOpen = false, menuDrawing = false, menuPinned = false;
   function toolsHtml() {
-    const p = FD.store.profile(), st = FD.store.settings();
-    const rk = FD.scoring.rank(p.xp);
-    const sound = html`<button class="tool tool-sound" type="button" data-action="sound" aria-pressed="${String(!!st.sound)}" aria-label="Sound effects" title="Sound effects">${FD.icon(st.sound ? 'volume' : 'mute', { size: 20 })}</button>`;
-    if (!p.account && FD.auth && FD.auth.available()) {
-      return html`${sound}<button class="tool tool-player tool-signin" type="button" data-action="sign-in" aria-label="Sign in with Microsoft. You are playing as a guest." title="Sign in with Microsoft">${FD.msLogo(24)}<span class="tool-player-text"><strong>Sign in</strong><small>Playing as a guest</small></span></button>`;
-    }
-    return html`${sound}
-      <a class="tool tool-player" href="#/stats" aria-label="Your profile: ${p.name}, ${rk.rank.name}. Open your stats">
-        ${FD.avatar(p.name, p.color, 28, rk.rank.id)}<span class="tool-player-text"><strong>${p.name}</strong><small>${rk.rank.name}</small></span>
-      </a>`;
+    const p = FD.store.profile(), rk = FD.scoring.rank(p.xp);
+    const guest = !p.account && FD.auth && FD.auth.available();
+    return html`<div class="pmenu${menuOpen ? ' is-open' : ''}" id="pmenu">
+      <button class="tool tool-player" type="button" id="pmenu-btn" aria-haspopup="true" aria-expanded="${String(menuOpen)}" aria-controls="pmenu-list" aria-label="Your profile and menu: ${p.name}, ${rk.rank.name}">
+        ${FD.avatar(p.name, p.color, 28, rk.rank.id, p.avatar)}<span class="tool-player-text"><strong>${p.name}</strong><small>${rk.rank.name}</small></span>${FD.icon('chevdown', { size: 16, cls: 'pmenu-caret' })}
+      </button>
+      <div class="pmenu-list" id="pmenu-list"${FD.u.attrs({ hidden: !menuOpen })}>
+        <ul class="pmenu-items">
+          ${guest ? html`<li><button class="pmenu-item pmenu-signin" type="button" id="pm-signin" data-action="sign-in">${FD.msLogo(20)}<span>Sign in with Microsoft</span></button></li>` : ''}
+          <li><a class="pmenu-item" id="pm-profile" href="#/profile">${FD.icon('user', { size: 20 })}<span>Your profile</span></a></li>
+          <li><button class="pmenu-item" type="button" id="pm-new" data-action="changelog">${FD.icon('sparkle', { size: 20 })}<span>What\u2019s New</span></button></li>
+          <li><a class="pmenu-item" id="pm-about" href="#/about">${FD.icon('info', { size: 20 })}<span>About</span></a></li>
+          <li><a class="pmenu-item" id="pm-settings" href="#/settings">${FD.icon('sliders', { size: 20 })}<span>Settings</span></a></li>
+        </ul>
+      </div>
+    </div>`;
   }
-
-  ui.renderTools = () => { const t = $('#header-tools'); if (t) mount(t, toolsHtml()); };
+  const pmItems = () => $$('#pmenu-list .pmenu-item');
+  function setMenu(open, o = {}) {
+    menuOpen = !!open;
+    const root = $('#pmenu'), btn = $('#pmenu-btn'), list = $('#pmenu-list');
+    if (!root || !btn || !list) return;
+    root.classList.toggle('is-open', menuOpen); list.hidden = !menuOpen; btn.setAttribute('aria-expanded', String(menuOpen));
+    if (menuOpen && o.focus) { const items = pmItems(); (o.focus === 'last' ? items[items.length - 1] : items[0]).focus(); }
+    if (!menuOpen && o.back) btn.focus();
+  }
+  ui.closeMenu = () => setMenu(false);
+  ui.menuOpen = () => menuOpen;
+  /* the demo keeps the menu open while Pip points at what is in it (it stays open when focus or a click goes elsewhere) */
+  ui.pinMenu = (on) => { menuPinned = !!on; setMenu(!!on); };
+  ui.renderTools = () => {
+    const t = $('#header-tools'); if (!t) return;
+    const was = document.activeElement && document.activeElement.closest && document.activeElement.closest('#pmenu') ? document.activeElement.id : '';
+    menuDrawing = true; mount(t, toolsHtml()); menuDrawing = false;
+    const again = was && document.getElementById(was); if (again) again.focus({ preventScroll: true });
+  };
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest ? e.target : null; if (!t) return;
+    if (t.closest('#pmenu-btn')) { setMenu(!menuOpen, { focus: !menuOpen && e.detail === 0 ? 'first' : false }); return; } /* a keyboard press (detail 0) moves into the list, a mouse click leaves focus on the button */
+    const item = t.closest('#pmenu-list .pmenu-item');
+    if (item) { setMenu(false); return; }
+    if (menuOpen && !menuPinned && !t.closest('#pmenu')) setMenu(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    const root = e.target.closest && e.target.closest('#pmenu'); if (!root) return;
+    if (e.key === 'Escape' && menuOpen) { e.preventDefault(); e.stopPropagation(); setMenu(false, { back: true }); return; }
+    if (e.target.id === 'pmenu-btn') { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setMenu(true, { focus: e.key === 'ArrowUp' ? 'last' : 'first' }); } return; }
+    if (!menuOpen) return;
+    const items = pmItems(), i = items.indexOf(e.target);
+    const to = e.key === 'ArrowDown' ? (i + 1) % items.length : e.key === 'ArrowUp' ? (i - 1 + items.length) % items.length : e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : -1;
+    if (to >= 0) { e.preventDefault(); items[to].focus(); }
+  });
+  document.addEventListener('focusout', (e) => {
+    if (!menuOpen || menuPinned || menuDrawing || !e.target.closest || !e.target.closest('#pmenu')) return;
+    if (!(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('#pmenu'))) setMenu(false);
+  });
+  window.addEventListener('hashchange', () => { if (menuOpen && !menuPinned) setMenu(false); });
 
   ui.renderShell = () => {
     mount($('#site-header'), html`<div class="container header-inner">
-      <a class="brand" href="#/" aria-label="Copilot Feature-dle by Engage Squared, home">
-        ${FD.logo({ width: 150, cls: 'brand-logo' })}<span class="brand-sep" aria-hidden="true"></span><span class="brand-game" aria-hidden="true">Feature-dle</span>
+      <a class="brand" href="#/" aria-label="${FD.name} by Engage Squared, home">
+        ${FD.logo({ width: 150, cls: 'brand-logo' })}<span class="brand-sep" aria-hidden="true"></span><span class="brand-game" aria-hidden="true">${FD.nameHtml()}</span>
       </a>
       <nav class="nav" aria-label="Main">${NAV.map((n, i) => html`<a class="nav-link" href="${n.href}" data-nav="${i}">${n.label}</a>`)}</nav>
       <div class="header-tools" id="header-tools"></div>
@@ -397,8 +459,10 @@
     </nav>`);
     mount($('#site-footer'), html`<div class="container footer-inner">
       <div class="footer-brand">${FD.logo({ width: 170 })}<p>${FD.tagline()}</p></div>
-      <p class="footer-note"><strong>Copilot Feature-dle</strong> is an independent, community-style learning game from Engage Squared. It isn't affiliated with or endorsed by Microsoft. Microsoft, Microsoft 365, Copilot, Teams, Word, Excel, PowerPoint, Outlook, OneNote, SharePoint and other product names are trademarks of the Microsoft group of companies.</p>
-      <nav class="footer-links" aria-label="Footer"><a href="#/about">About</a><button class="link-btn" type="button" data-action="changelog">What\u2019s new</button><a href="#/settings">Settings</a></nav>
+      <div class="footer-text">
+        <p class="footer-note"><strong>${FD.nameHtml()}</strong> is an independent learning game from Engage Squared and isn\u2019t affiliated with or endorsed by Microsoft. Microsoft, Microsoft 365, Copilot and other product names are trademarks of the Microsoft group of companies.</p>
+        <p class="footer-copy">\u00A9 2026 Engage Squared. All rights reserved. The software, game design, artwork and associated materials are proprietary and licensed for use.</p>
+      </div>
     </div>`);
     ui.renderTools();
     FD.store.on(ui.renderTools);
@@ -407,7 +471,6 @@
   /* ---------- global actions ---------- */
   ui.actions.skip = () => { const m = $('#main'); m.setAttribute('tabindex', '-1'); m.focus(); };
   ui.actions.nav = (el) => ui.go(el.dataset.href);
-  ui.actions.sound = () => { const on = !FD.store.settings().sound; FD.store.setSetting('sound', on); if (on) FD.fx.play('tap'); announce('Sound effects ' + (on ? 'on' : 'off')); };
   ui.actions.copy = async (el) => {
     const ok = await FD.u.copyText(el.dataset.copy || '');
     ui.toast(ok ? 'Copied to your clipboard' : 'Could not copy. Select the text and copy it manually.', { icon: ok ? 'check' : 'x' });
@@ -415,26 +478,26 @@
   ui.actions.more = () => {
     const guest = !FD.store.account() && FD.auth && FD.auth.available();
     const d = ui.dialog({
-      title: 'More from Feature-dle', cls: 'dlg-sheet',
+      title: html`More from ${FD.nameHtml()}`, cls: 'dlg-sheet',
       body: html`${guest ? html`<div class="more-signin"><p class="muted small">Playing as a guest. Sign in to put your name on the leaderboard.</p>${FD.account.button({ cls: 'btn-ms-block' })}</div>` : ''}<ul class="more-list">${MORE.map((m) => html`<li><a class="more-link" href="${m.href}" data-close-dlg>${FD.icon(m.icon)}<span>${m.label}</span>${FD.icon('right', { size: 18 })}</a></li>`)}</ul>`
     });
     d.addEventListener('click', (e) => { if (e.target.closest('[data-close-dlg]') || e.target.closest('[data-action="sign-in"]')) d.close(); });
   };
 
-  /* ---------- player profile (opened from the leaderboard) ---------- */
-  ui.profileDialog = (pl) => {
+  /* ---------- player profile (opened from the leaderboard, and from the profile menu for your own) ---------- */
+  ui.profileDialog = (pl, o = {}) => {
     /* a profile shows a player's rank and four numbers: no XP, so nobody can read off how close they are to the next rank. The name sits beside the icon, above the rank. */
     const rk = FD.scoring.rank(pl.xp || 0), tid = 'pf-name-' + Math.random().toString(36).slice(2, 7);
     const stat = (label, value) => html`<div class="pf-stat"><strong>${value}</strong><span>${label}</span></div>`;
     return ui.dialog({
-      title: pl.name, titleId: tid, cls: 'dlg-profile',
-      body: html`<div class="pf-head">${FD.avatar(pl.name, pl.color, 84, rk.rank.id)}
+      title: pl.name, titleId: tid, cls: 'dlg-profile' + (o.cls ? ' ' + o.cls : ''),
+      body: html`<div class="pf-head"><span class="pf-icon">${FD.avatar(pl.name, pl.color, 84, rk.rank.id, pl.you ? FD.store.profile().avatar : null)}</span>
           <div class="pf-who"><h2 class="pf-name" id="${tid}">${pl.name}</h2><p class="pf-rank"><strong>${rk.rank.name}</strong></p>
             ${pl.you ? html`<span class="chip chip-solid c-blue">That\u2019s you</span>` : ''}</div></div>
         <div class="pf-grid">
           ${stat('Longest Daily streak', html`${pl.maxStreak || 0}<small> ${pl.maxStreak === 1 ? 'day' : 'days'}</small>`)}${stat('Total score', pl.totalScore || 0)}
           ${stat('Puzzles played', pl.played || 0)}${stat('Features mastered', pl.mastered || 0)}
-        </div>`
+        </div>${o.after || ''}`
     });
   };
 
@@ -448,93 +511,157 @@
     book: 'Explore every Copilot feature and learn what it is, when to use it and how.'
   };
 
-  /* ---------- welcome: the first time someone opens the game (no name to type: the player is "Player" until sign-in arrives) ---------- */
+  /* ---------- welcome: Pip says hello. The first time someone opens the game he asks what to call them, then shows what they can do (a guest is "Player" until they say, or sign in);
+     opened again from Pip on the Home page, it goes straight to what they can do. Three ways on from there: test their knowledge, take a demo of the app, or just play. ---------- */
   const WELCOME_ITEMS = [
     ['calendar', 'Daily Challenge', 'A new puzzle every weekday, with the same challenge for everyone.', 'yellow'],
     ['shuffle', 'Free Play', ui.MODE_TEXT.free, 'orange'],
     ['search', 'Feature Hunt', ui.MODE_TEXT.hunt, 'blue'],
     ['puzzle', 'Scenario Match', ui.MODE_TEXT.match, 'purple'],
-    ['flask', 'Prompt Lab', ui.MODE_TEXT.prompts, 'blue-50'],
+    ['flask', 'Prompt Pick', ui.MODE_TEXT.prompts, 'blue-50'],
     ['package', 'Packs', ui.MODE_TEXT.packs, 'red'],
     ['book', 'Feature Book', ui.MODE_TEXT.book, 'green']
   ];
+  const WELCOME_ACTIONS = [
+    { id: 'test', label: 'Test my knowledge', cls: 'btn-ghost btn-lg' },
+    { id: 'tour', label: 'Take a demo', cls: 'btn-ghost btn-lg' },
+    { id: 'go', label: 'Let\u2019s play', cls: 'btn-primary btn-lg' }
+  ];
   ui.welcome = (o = {}) => {
-    /* only a brand-new player has nothing to catch up on in What's new: someone who clicks Pip to hear it again still gets their update popup */
-    const first = !FD.store.onboarded();
-    return ui.dialog({
+    /* only a brand-new player has nothing to catch up on in What's New: someone who clicks Pip to hear it again still gets their update popup */
+    const first = !FD.store.onboarded(), askName = first && !FD.store.account();
+    const more = (hi) => html`${hi ? html`<p class="welcome-hi" id="welcome-hi">${hi}</p>` : ''}
+      <h3 class="welcome-h" id="welcome-h" tabindex="-1">Here\u2019s what you can do</h3>
+      <ul class="welcome-grid">${WELCOME_ITEMS.map(([icon, name, text, color]) => html`<li class="welcome-item c-${color}"><span class="welcome-ic" aria-hidden="true">${FD.icon(icon, { size: 22 })}</span><div><strong>${name}</strong><span>${text}</span></div></li>`)}</ul>
+      ${FD.auth && FD.auth.available() && !FD.store.account() ? html`<div class="welcome-signin"><div><strong>Want your name on the leaderboard?</strong><span>Sign in with your Microsoft account. It only takes a few seconds, and you can always play as a guest instead.</span></div>${FD.account.button()}</div>` : ''}`;
+    const nameStep = html`<form class="welcome-name" id="welcome-name" novalidate>
+      <label for="wn-input">What should I call you?</label>
+      <div class="welcome-name-row"><input class="input" id="wn-input" type="text" maxlength="24" autocomplete="nickname" placeholder="Your name" aria-describedby="wn-hint"><button class="btn btn-primary" type="submit">Nice to meet you</button></div>
+      <p class="field-hint" id="wn-hint">Leave it blank to stay as \u201CPlayer\u201D. You can change it any time from your profile.</p>
+    </form>`;
+    const d = ui.dialog({
       title: 'Hi, I\u2019m Pip!', cls: 'dlg-wide dlg-welcome',
       body: html`<div class="welcome">
         <div class="welcome-art">${FD.pip('hello', { size: 120 })}</div>
         <div class="welcome-intro">
-          <p class="welcome-lede">I\u2019ll help you get to know Microsoft Copilot three ways: <strong>Know it</strong>, <strong>Use it</strong> and <strong>Prompt it</strong>. Answer early for more points, and learn something new every time.</p>
+          <p class="welcome-lede">I\u2019ll help you get to know Microsoft Copilot three ways: <strong>Know it</strong>, <strong>Use it</strong> and <strong>Prompt it</strong>.</p>
         </div>
       </div>
-      <h3 class="welcome-h">Here\u2019s what you can do</h3>
-      <ul class="welcome-grid">${WELCOME_ITEMS.map(([icon, name, text, color]) => html`<li class="welcome-item c-${color}"><span class="welcome-ic" aria-hidden="true">${FD.icon(icon, { size: 22 })}</span><div><strong>${name}</strong><span>${text}</span></div></li>`)}</ul>
-      <p class="welcome-foot">${FD.icon('crown', { size: 18 })}<span>Earn XP and badges as you go, and climb from ${FD.config.ranks[0].name} to ${FD.config.ranks[FD.config.ranks.length - 1].name}.</span></p>
-      ${FD.auth && FD.auth.available() && !FD.store.account() ? html`<div class="welcome-signin"><div><strong>Want your name on the leaderboard?</strong><span>Sign in with your Microsoft account. It only takes a few seconds, and you can always play as a guest instead.</span></div>${FD.account.button()}</div>` : ''}`,
-      actions: [{ id: 'go', label: 'Let\u2019s play', cls: 'btn-primary btn-lg' }],
-      onClose: () => {
+      <div class="welcome-step" id="welcome-step">${askName ? nameStep : more()}</div>`,
+      actions: askName ? [] : WELCOME_ACTIONS,
+      onClose: (v) => {
         FD.store.setOnboarded();
         const t = FD.changelog && FD.changelog.token();
         if (first && t) FD.store.setChangelogSeen(t);
+        if (v === 'tour' && FD.tour) FD.tour.start();
+        else if (v === 'test') ui.go('/knowledge');
         if (o.afterClose) o.afterClose();
       }
     });
+    if (askName) {
+      const form = d.querySelector('#welcome-name'), input = d.querySelector('#wn-input');
+      input.focus();
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (input.value.trim()) FD.store.updateProfile({ name: input.value });
+        const named = input.value.trim() ? FD.store.profile().name : '';
+        d.querySelector('#welcome-step').innerHTML = flat(more(named ? `Nice to meet you, ${named}!` : 'Nice to meet you!'));
+        d.setActions(WELCOME_ACTIONS); d.fixScroll();
+        d.querySelector('#welcome-h').focus({ preventScroll: true });
+        announce(named ? `Nice to meet you, ${named}.` : 'Nice to meet you.');
+      });
+    }
+    return d;
   };
-  /* Pip on the home screen: click (or press Enter) to hear the welcome again */
+  /* ---------- Pip's news: when there is an update to read (What's New) or the monthly check-in is due, Pip on the Home page has a speech bubble with a "!" that says so. Clicking Pip opens it
+     (What's New first, then the check-in). Nothing opens by itself. ?nowelcome (tests and screenshots) keeps the bubble away, as it does the popups. ---------- */
+  ui.pipNote = () => {
+    if (/[?&]nowelcome\b/.test(location.search) || !FD.store.onboarded()) return null;
+    const token = FD.changelog && FD.changelog.token();
+    if (token && FD.store.changelogSeen() !== token) return { kind: 'news', text: 'I have news! Click me.', label: 'Pip has news. Open What\u2019s New' };
+    if (FD.assessUI && FD.store.checkinDue()) return { kind: 'checkin', text: 'Monthly check-in time! Click me.', label: 'Pip has a monthly check-in for you. Open it' };
+    return null;
+  };
+  /* Pip on the Home page: a button that says hello (or, with a note, shows the speech bubble) */
+  ui.pipButton = () => {
+    const n = ui.pipNote();
+    return html`<button class="hero-pip-btn${n ? ' has-note' : ''}" type="button" data-action="welcome"${n ? html` data-note="${n.kind}"` : ''} aria-label="${n ? n.label : 'Say hi to Pip (opens the welcome message)'}" title="${n ? n.label : 'Say hi to Pip'}">${n ? html`<span class="pip-bubble" aria-hidden="true"><span class="pip-bubble-ic">!</span><span class="pip-bubble-text">${n.text}</span></span>` : ''}${FD.pip('hello', { size: 230, cls: 'hero-pip' })}</button>`;
+  };
+  /* draw Pip's button again (after What's New or the check-in has been seen), keeping focus on it if it had it */
+  ui.pipRefresh = () => {
+    const old = document.querySelector('.hero-pip-btn'); if (!old) return;
+    const hadFocus = document.activeElement === old || document.activeElement === document.body, t = document.createElement('div');
+    t.innerHTML = flat(ui.pipButton());
+    const now = t.firstElementChild; old.replaceWith(now);
+    if (hadFocus) now.focus({ preventScroll: true });
+  };
+  /* Pip on the home screen: click (or press Enter) to open what he has to say: the update, the monthly check-in, or (with nothing new) the welcome again */
   ui.actions.welcome = () => {
-    if (document.querySelector('dialog.dlg-welcome[open]')) return;
+    if (document.querySelector('dialog[open]')) return;
+    const n = ui.pipNote();
+    if (n && n.kind === 'news') { ui.changelog(); return; }
+    if (n && n.kind === 'checkin') { FD.assessUI.monthly(); return; }
     /* saying hello to Pip again earns a badge (announced once the popup is closed, so the toast isn't hidden behind it) */
     ui.welcome({ afterClose: () => ui.celebrate({ newBadges: FD.store.bump('pipHellos') }) });
   };
-
-  /* ---------- What's new: data/changelog.json is the one place to edit (see the README) ---------- */
+  /* ---------- What's New: data/changelog.json is the one place to edit (see the README) ---------- */
   const fmtLongDate = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? FD.u.fmtDateLong(`${m[1]}-${m[2]}-${m[3]}`).replace(/^\w+ /, '') + ' ' + m[1] : String(s || ''); };
   const fmtMonth = (s) => { const m = /^(\d{4})-(\d{2})/.exec(String(s || '')); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, 1)).toLocaleDateString('en-AU', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : ''; };
   ui.changelog = () => {
     const c = FD.changelog && FD.changelog.data;
-    if (!c) { ui.toast('What\u2019s new isn\u2019t available right now.', { icon: 'x' }); return null; }
+    if (!c) { ui.toast('What\u2019s New isn\u2019t available right now.', { icon: 'x' }); return null; }
     const list = (items) => html`<ul class="cl-list">${items.map((it) => html`<li><strong>${it.title}</strong>${it.text ? html`<span>${it.text}</span>` : ''}</li>`)}</ul>`;
-    const ms = (c.microsoft || []).map((it) => html`<li><div class="cl-ms-top"><strong>${it.title}</strong>${it.date ? html`<span class="chip">${fmtMonth(it.date)}</span>` : ''}</div>${it.text ? html`<span>${it.text}</span>` : ''}${it.link && /^https:\/\//i.test(it.link) ? html`<a href="${it.link}" target="_blank" rel="noopener noreferrer">${it.linkLabel || 'Read more'}<span class="sr-only"> (opens in a new tab)</span></a>` : ''}</li>`);
+    /* a Microsoft update: its name, a short description and when it comes (any words: a month, "Rolling out now", "Preview"...). A link, if there is one, reads Read more and sits to the left of the when. The old title, text and date still read. */
+    const msItem = (it) => { const name = it.name || it.title, desc = it.description || it.text, when = it.when || (it.date ? fmtMonth(it.date) : '');
+      const link = it.link && /^https:\/\//i.test(it.link) ? html`<a class="cl-more" href="${it.link}" target="_blank" rel="noopener noreferrer">Read more<span class="sr-only"> about ${name} (opens in a new tab)</span></a>` : '';
+      return html`<li><div class="cl-ms-top"><strong>${name}</strong>${link || when ? html`<span class="cl-ms-meta">${link}${when ? html`<span class="chip cl-when">${FD.icon('calendar', { size: 14 })}${when}</span>` : ''}</span>` : ''}</div>${desc ? html`<span>${desc}</span>` : ''}</li>`; };
+    const ms = (c.microsoft || []).map(msItem), msOld = (c.microsoftEarlier || []).map(msItem);
     const history = (c.history || []);
     const msHead = html`<h3 id="cl-ms">${FD.icon('agent', { size: 20 })}Microsoft updates</h3>`;
+    /* Microsoft updates come first, with the earlier ones in a drop-down under them; then the game updates, with the earlier versions in a drop-down under those */
     return ui.dialog({
-      title: 'What\u2019s new', cls: 'dlg-wide dlg-changelog',
+      title: 'What\u2019s New', cls: 'dlg-wide dlg-changelog',
       body: html`<div class="cl">
-        <p class="cl-ver"><span class="chip chip-solid c-blue">Version ${c.version}</span><span class="muted">${fmtLongDate(c.date)}</span></p>
-        ${c.intro ? html`<p class="lede cl-intro">${c.intro}</p>` : ''}
-        <section aria-labelledby="cl-game"><h3 id="cl-game">${FD.icon('sparkle', { size: 20 })}Game updates</h3>${list(c.game || [])}</section>
-        ${ms.length ? html`<section aria-labelledby="cl-ms">${msHead}<ul class="cl-list cl-ms">${ms}</ul></section>` : c.microsoftEmpty ? html`<section aria-labelledby="cl-ms">${msHead}<p class="cl-empty">${c.microsoftEmpty}</p></section>` : ''}
-        ${history.length ? html`<details class="cl-history"><summary>Earlier versions</summary>${history.map((h) => html`<div class="cl-old"><h4>Version ${h.version} <small>${fmtLongDate(h.date)}</small></h4><ul>${(h.notes || []).map((n) => html`<li>${n}</li>`)}</ul></div>`)}</details>` : ''}
+        ${ms.length || msOld.length || c.microsoftEmpty ? html`<section aria-labelledby="cl-ms">${msHead}${ms.length ? html`<ul class="cl-list cl-ms">${ms}</ul>` : c.microsoftEmpty ? html`<p class="cl-empty">${c.microsoftEmpty}</p>` : ''}
+          ${msOld.length ? html`<details class="cl-history cl-ms-old"><summary>Earlier updates</summary><ul class="cl-list cl-ms">${msOld}</ul></details>` : ''}</section>` : ''}
+        <section aria-labelledby="cl-game"><h3 id="cl-game">${FD.icon('sparkle', { size: 20 })}Game updates</h3>
+          <p class="cl-ver"><span class="chip chip-solid c-blue">Version ${c.version}</span><span class="muted">${fmtLongDate(c.date)}</span></p>
+          ${c.intro ? html`<p class="lede cl-intro">${c.intro}</p>` : ''}
+          ${list(c.game || [])}
+          ${history.length ? html`<details class="cl-history"><summary>Earlier versions</summary>${history.map((h) => html`<div class="cl-old"><h4>Version ${h.version} <small>${fmtLongDate(h.date)}</small></h4><ul>${(h.notes || []).map((n) => html`<li>${n}</li>`)}</ul></div>`)}</details>` : ''}</section>
       </div>`,
       actions: [{ id: 'ok', label: 'Got it', cls: 'btn-primary' }],
-      onClose: () => FD.store.setChangelogSeen(FD.changelog.token())
+      onClose: () => { FD.store.setChangelogSeen(FD.changelog.token()); ui.pipRefresh(); }
     });
-  };
-  ui.actions.changelog = () => ui.changelog();
+  };  ui.actions.changelog = () => ui.changelog();
 
   /* ---------- rank-up celebration (held back during a game of rounds so it doesn't interrupt the game) ---------- */
   let pendingRank = null, holdRank = false;
-  /* a game that has several rounds (Free Play, Feature Hunt, Scenario Match, Prompt Lab) holds a rank-up until it is over or you leave it; letting go shows it a moment later, once the next screen is up */
+  /* a game that has several rounds (Free Play, Feature Hunt, Scenario Match, Prompt Pick) holds a rank-up until it is over or you leave it; letting go shows it a moment later, once the next screen is up */
   ui.holdRankUp = (on) => { holdRank = !!on; if (!on && pendingRank) setTimeout(ui.flushRankUp, 450); };
   ui.queueRankUp = (rank) => { if (!pendingRank || rank.xp > pendingRank.xp) pendingRank = rank; if (!holdRank) setTimeout(ui.flushRankUp, 650); };
   ui.flushRankUp = () => {
     if (!pendingRank || holdRank) return;
     const rank = pendingRank; pendingRank = null;
     const p = FD.store.profile(), rk = FD.scoring.rank(p.xp);
-    FD.fx.confetti({ count: 260 }); FD.fx.play('badge'); FD.fx.haptic([30, 40, 60]);
+    const ranks = FD.config.ranks, before = ranks[Math.max(0, ranks.findIndex((r) => r.id === rank.id) - 1)];
     announce(`Rank up! You are now ${rank.name}.`);
-    ui.dialog({
+    /* the new rank's colour fills Pip, he touches the player's icon with his hand, and its border becomes the new one (js/90-rankup.js plays the scene, and also does the confetti and sounds) */
+    const d = ui.dialog({
       title: 'Rank up!', cls: 'dlg-rankup',
       body: html`<div class="rankup">
-        <div class="rankup-art">${FD.pip('cheer', { size: 128 })}<span class="rankup-avatar">${FD.avatar(p.name, p.color, 88, rank.id)}</span></div>
+        <div class="rankup-art" aria-hidden="true" data-rank="${rank.id}">
+          <div class="rankup-pip"><span class="rankup-pip-old">${FD.pip('reach', { size: 124, color: before.id })}</span><span class="rankup-pip-new">${FD.pip('reach', { size: 124, color: rank.id })}</span></div>
+          <div class="rankup-who"><span class="rankup-old">${FD.avatar(p.name, p.color, 80, before.id, p.avatar)}</span><span class="rankup-new">${FD.avatar(p.name, p.color, 80, rank.id, p.avatar)}</span></div>
+          <span class="rank-paint rankup-splash" data-rank="${rank.id}"></span>
+        </div>
         <p class="rankup-lead">You\u2019ve reached</p>
         <h3 class="rankup-name">${rank.name}</h3>
-        <p class="muted">${rk.next ? html`${rk.toNext} XP to <strong>${rk.next.name}</strong>. Keep going!` : 'You\u2019re at the very top. Brilliant!'}</p>
+        <p class="muted rankup-next">${rk.next ? html`${rk.toNext} XP to <strong>${rk.next.name}</strong>. Keep going!` : 'You\u2019re at the very top. Brilliant!'}</p>
       </div>`,
       actions: [{ id: 'ok', label: 'Keep going', cls: 'btn-primary btn-lg' }]
     });
+    ui.playRankUp(d);
   };
 
   /* announce earned badges / rank-ups after every game */

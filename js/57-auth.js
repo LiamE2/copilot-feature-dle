@@ -1,4 +1,4 @@
-/* Copilot Feature-dle · Microsoft sign-in (no libraries).
+/* PLAIGROUND · Microsoft sign-in (no libraries).
    The standard OpenID Connect "authorization code with PKCE" flow for a single-page app:
      1. signIn() sends the browser to Microsoft with a one-time state, nonce and PKCE challenge (the matching secret stays in this tab's sessionStorage).
      2. Microsoft sends the browser back to this page with a short-lived code in the URL fragment.

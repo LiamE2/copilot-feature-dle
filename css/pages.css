@@ -1,4 +1,4 @@
-/* Copilot Feature-dle - hub pages: the play modes (Free Play, Feature Hunt, Scenario Match, Prompt Lab, Packs), Feature Book, stats, leaderboard, about, settings, packs */
+/* PLAIGROUND - hub pages: the play modes (Free Play, Feature Hunt, Scenario Match, Prompt Pick, Packs), Feature Book, stats, leaderboard, about, settings, packs */
 
 .hub { padding-top: 2rem; }
 .hub-head { margin-bottom: .5rem; }
@@ -20,14 +20,14 @@
 .setup { max-width: 780px; }
 .setup .btn-row { margin-top: .5rem; }
 
-/* ---------- the round tracker (Free Play, Feature Hunt, Scenario Match, Prompt Lab and Packs) ---------- */
+/* ---------- the round tracker (Free Play, Feature Hunt, Scenario Match, Prompt Pick and Packs) ---------- */
 /* one line under the heading, the same in every game: which round you are on in plain words, and the points so far where a game keeps score */
 .round-track { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1rem; margin: .25rem 0 1.1rem; padding: .6rem 1.25rem; border-radius: var(--r-pill); background: var(--blue-10); }
 [data-contrast="high"] .round-track { box-shadow: inset 0 0 0 2px var(--navy); }
 .rt-n { margin: 0; font: 700 1.1rem/1.3 var(--font-head); color: var(--navy); }
 .rt-pts { margin: 0; font: 700 .95rem var(--font-head); color: var(--grey); }
 .rt-pts strong { margin-right: .2rem; font-size: 1.6rem; color: var(--navy); font-variant-numeric: tabular-nums; }
-/* the results of a game of rounds (and of a Scenario Match or Prompt Lab game) */
+/* the results of a game of rounds (and of a Scenario Match or Prompt Pick game) */
 .speed-summary { max-width: 860px; margin-inline: auto; container: ss / inline-size; }
 .ss-kinds { margin: 0 0 1.25rem; }
 .ss-kinds .chip { max-width: 100%; white-space: normal; }
@@ -113,8 +113,9 @@
 .book-filters .field { margin: 0; min-width: 160px; }
 .fgrid { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 1rem; }
 /* A feature you have done nothing with is plain white and grey (Not collected). Spotted (its answer was shown) has a bolder dashed grey outline. Collected (any puzzle done) takes a wash of
-   its category colour, and Mastered (every puzzle done) its full colour. The status always sits above the pies, and the pies always sit below the text. */
-.fcard { --card-c: var(--c); --card-ink: var(--c-ink); width: 100%; height: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; text-align: left; padding: 1.1rem 1.2rem 1.2rem; border-radius: var(--r-lg); border: 2px solid var(--line); background: #fff; color: var(--navy); transition: transform .18s, box-shadow .18s; }
+   its category colour. Mastered (every puzzle done) is the Collected card plus gold: a gold border with a soft gold halo and a gold Mastered chip, so it is clear at a
+   glance without a block of strong colour. The status always sits above the pies, and the pies always sit below the text. */
+.fcard { position: relative; --card-c: var(--c); --card-ink: var(--c-ink); width: 100%; height: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; text-align: left; padding: 1.1rem 1.2rem 1.2rem; border-radius: var(--r-lg); border: 2px solid var(--line); background: #fff; color: var(--navy); transition: transform .18s, box-shadow .18s; }
 .fcard:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
 .fcard-ic { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 16px 16px 16px 4px; background: var(--navy-10); color: var(--grey); }
 .fcard-name { font: 700 1.05rem/1.25 var(--font-head); min-height: 2.5em; }
@@ -122,17 +123,16 @@
 .fcard.is-spotted { border: 3px dashed var(--navy-50); padding: calc(1.1rem - 1px) calc(1.2rem - 1px) calc(1.2rem - 1px); }
 .fcard.is-collected { background: var(--c-tint); border-color: var(--c); }
 .fcard.is-collected .fcard-ic { background: var(--c); color: var(--c-ink); }
-.fcard.is-mastered { background: var(--c); border-color: var(--c); color: var(--c-ink); }
-.fcard.is-mastered .fcard-ic { background: var(--card-ink); color: var(--card-c); }
+.fcard.is-mastered { background: var(--c-tint); border: 3px solid var(--yellow); padding: calc(1.1rem - 1px) calc(1.2rem - 1px) calc(1.2rem - 1px); box-shadow: 0 0 0 3px rgba(243, 176, 41, .25); }
+.fcard.is-mastered:hover { box-shadow: 0 0 0 3px rgba(243, 176, 41, .25), var(--shadow-md); }
+.fcard.is-mastered .fcard-ic { background: var(--c); color: var(--c-ink); }
 /* the four statuses share one look: same size and shape, told apart by outline, fill and icon (a card, its popup and the tracker all use it) */
 .fstate { display: inline-flex; align-items: center; gap: .35rem; min-height: 28px; padding: .1rem .8rem .1rem .6rem; border: 2px solid transparent; border-radius: var(--r-pill); font: 700 .8rem/1.2 var(--font-head); white-space: nowrap; }
 .fstate.is-new { background: #fff; border-color: var(--navy-10); color: var(--grey); }
 .fstate.is-spotted { background: #fff; border: 2px dashed var(--navy-50); color: var(--navy); }
 .fstate.is-collected { background: var(--c); border-color: var(--c); color: var(--c-ink); }
-.fstate.is-mastered { background: var(--navy); border-color: var(--navy); color: #fff; }
-.fstate.is-mastered .ic { color: var(--yellow); }
-.fcard.is-mastered .fstate { background: var(--card-ink); border-color: var(--card-ink); color: var(--card-c); }
-.fcard.is-mastered .fstate .ic { color: inherit; }
+.fstate.is-mastered { background: var(--yellow); border-color: var(--yellow); color: var(--navy); }
+.fstate.is-mastered .ic { color: var(--navy); }
 .detail-chips { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0 0 1rem; }
 /* A layer's icon fills in like a pie chart as its puzzles are done: half the puzzles, half the pie. The icon is drawn twice: once for the empty part, and once in the fill's own
    text colour on top, cut to the filled part (so it stays readable on both). */
@@ -143,8 +143,6 @@
   .pie-top { display: grid; -webkit-mask-image: conic-gradient(#000 calc(var(--p, 0) * 1%), transparent 0); mask-image: conic-gradient(#000 calc(var(--p, 0) * 1%), transparent 0); }
   .pie.is-full .pie-top { -webkit-mask-image: none; mask-image: none; }
 }
-.fcard.is-mastered .pie { background: var(--card-ink); box-shadow: none; color: var(--card-c); }
-.fcard.is-mastered .pie-top { display: none; }
 .lpies { display: inline-flex; gap: .4rem; }
 /* the three layers (Know it, Use it, Prompt it): the trackers at the top of a feature's popup and of Copilot learning mode, then a section for each */
 .layer-row { list-style: none; margin: 0 0 1.5rem; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
@@ -174,21 +172,37 @@
 @media (max-width: 560px) {
   .layer-row { grid-template-columns: minmax(0, 1fr); }
 }
-[data-contrast="high"] .fcard.is-spotted, [data-contrast="high"] .fstate.is-spotted { border-color: #000; }
+[data-contrast="high"] .fcard.is-spotted, [data-contrast="high"] .fstate.is-spotted, [data-contrast="high"] .fcard.is-mastered { border-color: #000; }
 [data-contrast="high"] .pie { box-shadow: inset 0 0 0 2px #000; }
 
 /* ---------- stats ---------- */
 .stats-head { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; background: var(--c); color: var(--c-ink); border: 0; border-radius: var(--r-xl) 999px 999px var(--r-xl); padding: 1.75rem clamp(1.5rem, 4vw, 3.5rem) 1.75rem 2rem; }
-.stats-head h1, .stats-head .eyebrow { color: inherit; margin: 0; }
-.stats-head h1 { font-size: clamp(1.7rem, 1.2rem + 2vw, 2.5rem); margin-bottom: .2rem; overflow-wrap: anywhere; }
+.stats-head h1, .stats-head h2, .stats-head .eyebrow { color: inherit; margin: 0; }
+.stats-head .pf-name { font-size: clamp(1.7rem, 1.2rem + 2vw, 2.5rem); line-height: 1.15; overflow-wrap: anywhere; }
 .stats-head .bar { background: rgba(255, 255, 255, .3); }
 .stats-head .bar > span { background: var(--yellow); }
 .stats-head .btn-accent:focus-visible { outline-color: #fff; box-shadow: 0 0 0 2px var(--navy); }
 .sh-main { flex: 1 1 260px; min-width: 0; }
 .sh-rank { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin: .3rem 0 .8rem; }
 .sh-rank span { font-size: .9rem; }
-/* the banner is the same blue as the Curious Newcomer ring and close to the Coach ring, so every rank's border sits on a navy plate (a ring of the brand navy and a soft shadow, like a medal) to stand out against it */
-.stats-head .rank-ring { box-shadow: 0 0 0 5px var(--navy), 0 8px 18px rgba(8, 10, 60, .35); }
+/* the bar on your profile: your icon (a button, with a pencil on it), your name (with a pen) and a way to see your public profile */
+.pf-avatar-btn { position: relative; flex: none; display: grid; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; transition: transform .15s ease; }
+.pf-avatar-btn:hover { transform: scale(1.04); }
+.pf-avatar-btn:focus-visible { outline: 3px solid #fff; outline-offset: 4px; box-shadow: 0 0 0 2px var(--navy); }
+.pf-avatar-edit { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--yellow); color: var(--navy); box-shadow: 0 0 0 3px var(--blue), var(--shadow-sm); opacity: 0; transform: scale(.7); pointer-events: none; transition: opacity .15s ease, transform .15s ease; }
+/* the pen shows when you point at the picture (or tab to it), so it is clear the picture can be changed without sitting on it all the time */
+.pf-avatar-btn:hover .pf-avatar-edit, .pf-avatar-btn:focus-visible .pf-avatar-edit { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .pf-avatar-edit { transition: none; } }
+.pf-name-row { display: flex; align-items: center; gap: .6rem; }
+.pf-pen { flex: none; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 2px solid rgba(255, 255, 255, .6); border-radius: 50%; background: transparent; color: #fff; cursor: pointer; transition: background .15s, border-color .15s; }
+.pf-pen:hover { background: rgba(255, 255, 255, .2); border-color: #fff; }
+.pf-pen:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 2px var(--navy); }
+.pf-name-form { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.pf-name-form .input { flex: 1 1 12rem; min-width: 0; max-width: 22rem; }
+.pf-name-msg { margin: .35rem 0 0; font-size: .85rem; }
+.pf-public { flex: none; }
+.stats-head .btn-outline-light:focus-visible, .stats-head .pf-public:focus-visible { outline-color: #fff; box-shadow: 0 0 0 2px var(--navy); }
+.pf-page > .num-grid:first-of-type { margin-top: 1rem; }
 .num-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .75rem; margin: 1.25rem 0; }
 .num { display: flex; flex-direction: column; gap: .2rem; text-align: center; padding: 1.1rem .6rem; }
 .num strong { display: flex; justify-content: center; align-items: center; gap: .3rem; font: 900 2.1rem/1.1 var(--font-head); }
@@ -198,8 +212,6 @@
 .num-total { container-type: inline-size; }
 .num-total strong { font-size: min(2.1rem, calc(100cqi / (var(--n, 3) * .62))); }
 .num span { font-size: .82rem; color: var(--grey); }
-.num.is-fill { background: var(--c); border-color: var(--c); color: var(--c-ink); }
-.num.is-fill span { color: inherit; }
 /* the Daily streak is a white box like the others, and its flame sits in a tile that heats up: grey (no streak), yellow, orange, then red with a glow */
 .heat-ic { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--navy-10); color: var(--grey); }
 .heat-1 .heat-ic { background: var(--yellow); color: var(--navy); }
@@ -264,11 +276,26 @@
 .l-ring { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; }
 .l-done { display: grid; place-items: center; box-sizing: border-box; width: 36px; height: 36px; border-radius: 50%; background: var(--c); color: var(--c-ink); }
 .ladder .is-here { outline: 3px solid var(--navy); outline-offset: 2px; }
+/* the pill behind Copilot Coach and Copilot Champion slowly shifts through light tints of their border's colours (blue and purple; the rainbow). The gradient starts and ends on the same colour, so the slide loops without a jump, and with motion reduced it simply stays put. */
+.ladder li[data-rank="coach"] { background: linear-gradient(100deg, #DCE6FD, #EBD8F0, #D3DFFB, #E6D0EC, #DCE6FD) 0 0 / 300% 100%; animation: hueshift 40s linear infinite; }
+.ladder li[data-rank="champion"] { background: linear-gradient(100deg, #DCE6FD, #EBD8F0, #FDD3E4, #FBE0D3, #FDEFCF, #D3F4E9, #DCE6FD) 0 0 / 300% 100%; animation: hueshift 56s linear infinite; }
+@keyframes hueshift { to { background-position: 300% 0; } }
 .ladder small { margin-left: auto; color: var(--grey); }
 .ladder .chip { margin-left: .4rem; }
 
 /* ---------- leaderboard ---------- */
 .lb-card { padding: clamp(1rem, 2.5vw, 1.75rem); }
+/* the numbers and arrows in the top right of a board: first page, previous, the page numbers and next */
+.lb-head { align-items: center; }
+.lb-tools { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: .5rem .75rem; margin-left: auto; max-width: 100%; }
+.lb-pager { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .25rem; max-width: 100%; padding: .25rem; background: var(--blue-10); border-radius: 26px; }
+.lb-pg { display: inline-grid; place-items: center; min-width: 44px; height: 44px; padding: 0 .4rem; border: 0; border-radius: 22px; background: #fff; color: var(--navy); font: 800 1rem var(--font-head); font-variant-numeric: tabular-nums; cursor: pointer; }
+.lb-pg:hover { background: var(--navy); color: #fff; }
+.lb-pg[aria-current="page"] { background: var(--navy); color: #fff; cursor: default; }
+.lb-pg[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.lb-pg[aria-disabled="true"]:hover { background: #fff; color: var(--navy); }
+.lb-gap { min-width: 1.4rem; text-align: center; font: 800 1rem var(--font-head); color: var(--grey); }
+.lb-range { margin: 0 0 .75rem; }
 .lb-search { max-width: 520px; margin: 1.25rem 0 .25rem; }
 .board { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
 .lb-row { display: flex; align-items: center; width: 100%; min-width: 0; gap: 1rem; padding: .55rem 1.1rem .55rem .7rem; border: 2px solid transparent; border-radius: var(--r-pill); background: var(--blue-10); color: var(--navy); text-align: left; cursor: pointer; transition: transform .15s, border-color .15s, background .15s; }
@@ -307,23 +334,16 @@
 .plain li > .ic { margin-top: .2rem; }
 .plain li > span:last-child { flex: 1 1 0; min-width: 0; }
 /* the four difficulties: a pill column as wide as the widest pill, so every explanation starts in the same place (stacked on a phone) */
-.about-diffs { grid-template-columns: max-content minmax(0, 1fr); gap: .7rem 1rem; align-items: center; }
+.about-diffs { grid-template-columns: max-content minmax(0, 1fr); gap: .7rem 1rem; align-items: start; }
 .about-diffs li { display: contents; }
-.about-diffs li > .chip { justify-self: start; }
+.about-diffs li > .chip { justify-self: start; min-height: 1.6rem; }
+.about-diffs li > span:last-child { line-height: 1.6rem; }   /* the tag is as tall as one line of its description, so it sits level with that first line however long the description is */
 @media (max-width: 480px) { .about-diffs { grid-template-columns: minmax(0, 1fr); } .about-diffs li { display: grid; gap: .3rem; } }
-.dlg-link code { display: block; padding: .6rem .8rem; border-radius: var(--r-md); background: var(--blue-10); overflow-wrap: anywhere; }
-.ramp li { justify-content: space-between; }
-.about-brand { display: grid; grid-template-columns: 1fr auto; gap: 2rem; align-items: center; margin: 3rem 0; padding: 2.5rem clamp(1.5rem, 5vw, 4.5rem) 2.5rem clamp(1.5rem, 4vw, 3rem); background: var(--c); color: var(--c-ink); border-radius: 40px 999px 999px 40px; }
-.about-brand h2, .about-brand p { color: inherit; }
-.tagline-big { font: 700 1.5rem var(--font-head); margin: 1rem 0 0; }
-.brand-tab { background: #fff; border-radius: var(--r-pill); padding: 1.6rem 2.2rem; }
-.about-brand a:focus-visible { outline-color: #fff; }
 
 /* ---------- settings ---------- */
 .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 1rem; align-items: start; }
 .settings-grid h2 { font-size: 1.35rem; margin-bottom: .8rem; }
 .settings-grid .field { margin-bottom: 1rem; }
-.status-line { display: flex; align-items: flex-start; gap: .6rem; margin: 0 0 .5rem; }
 
 /* ---------- packs ---------- */
 /* the official packs: one row you browse sideways. A wide screen shows three packs in full (a tablet two, a phone one), and a sliver of the next pack shows at the edge so it is clear there is more. Swipe, scroll or use the arrows. */
@@ -347,11 +367,12 @@
 .pk-meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .1rem .75rem; }
 .pk-n { font: 700 .85rem var(--font-head); color: var(--navy); }
 .pk-mixtext { font-size: .82rem; color: var(--grey); }
-/* the line under a Prompt Lab question in a pack: how far through the pack you are */
+.pk-meta .pk-mixtext:only-child { margin-left: auto; }
+/* the line under a Prompt Pick question in a pack: how far through the pack you are */
 .pk-note { display: inline-flex; flex-wrap: wrap; width: fit-content; max-width: 100%; margin: .9rem 0 0; padding: .45rem 1rem; border-radius: var(--r-pill); font-weight: 600; }
 .pk-actions { grid-area: actions; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 /* progress tracks are white so they show up on every tint, the grey-blue ones included */
-.pk-card .bar, .sp-row .bar { background: #fff; box-shadow: inset 0 0 0 1px rgba(18, 19, 75, .16); }
+.pk-card .bar, .sp-row .bar, .rv-row .bar { background: #fff; box-shadow: inset 0 0 0 1px rgba(18, 19, 75, .16); }
 
 /* monthly spotlights: one long row for each month */
 .sp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
@@ -365,8 +386,9 @@
 .sp-body p { margin: 0 0 .6rem; font-size: .95rem; }
 /* Needs Another Look has nothing under its text (no progress bar), so it keeps no spare space below it, and the text sits in the middle of the row, level with the icon and the button */
 .rv-row .sp-body > :last-child { margin-bottom: 0; }
-.sp-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; }
+.sp-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; min-width: 8rem; }   /* the same width in every row, so the lines of text beside it end level (Play 2 and Play 10 are not the same width) */
 .sp-row .btn-dark, .rv-row .btn-dark { background: #fff; color: var(--navy); box-shadow: var(--shadow-sm); }
+.rv-row .sp-actions .btn { min-width: 7rem; justify-content: center; }   /* "Play 2" and "Play 10" are the same size in every row made for you */
 .sp-row .btn-dark:hover, .rv-row .btn-dark:hover { background: var(--navy); color: #fff; }
 .sp-row .btn-ghost, .rv-row .btn-ghost { background: transparent; border-color: var(--navy); }
 .sp-row .btn-ghost:hover, .rv-row .btn-ghost:hover { background: var(--navy); color: #fff; }
@@ -384,12 +406,13 @@
 .pk-range { min-width: 5.6rem; }
 
 /* a game left unfinished (Free Play, Feature Hunt) */
-.in-progress { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; max-width: 780px; margin: 0 0 1.25rem; background: var(--yellow-10); border-color: var(--yellow); }
-.ip-pip { flex: none; }
-.ip-body { flex: 1 1 280px; min-width: 0; }
-.ip-body h2 { margin: 0 0 .25rem; font-size: 1.3rem; }
-.ip-body p { margin: 0; }
-.ip-body .btn-row { margin-top: .8rem; }
+.in-progress { display: flex; align-items: center; gap: .6rem 1rem; flex-wrap: wrap; max-width: 780px; margin: 0 0 1rem; padding: .7rem 1rem; background: var(--yellow-10); border-color: var(--yellow); }
+.ip-pip { flex: none; display: grid; }
+.ip-body { flex: 1 1 260px; min-width: 0; }
+.ip-body h2 { margin: 0 0 .1rem; font-size: 1.1rem; }
+.ip-body p { margin: 0; font-size: .95rem; }
+.ip-go { flex: none; }
+@media (max-width: 560px) { .ip-go { flex: 1 1 100%; } }
 /* five numbers sit in one row on a wide screen; on a narrower one Total score takes a row of its own on top and the other four make two rows of two */
 @media (max-width: 1100px) {
   .num-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -408,9 +431,7 @@
   .stats-head { border-radius: var(--r-xl); }
   .sp-row, .rv-row { grid-template-columns: minmax(0, 1fr); border-radius: var(--r-lg); padding: 1.1rem 1.25rem; }
   .sp-month { font-size: .8rem; text-transform: uppercase; letter-spacing: .09em; color: var(--grey); }
-  .sp-actions { justify-content: flex-start; }
-  .about-brand { grid-template-columns: 1fr; border-radius: 36px; }
-  .brand-tab { justify-self: start; }
+  .sp-actions { justify-content: flex-start; min-width: 0; }
   .coll-grid { grid-template-columns: minmax(0, 1fr); justify-items: start; }
   .coll-bars { justify-self: stretch; }
   .lb-row { padding-right: .8rem; }
@@ -440,7 +461,7 @@
   .rv-row .rv-ic { width: 44px; height: 44px; }
 }
 
-/* ---------- Prompt Lab ---------- */
+/* ---------- Prompt Pick ---------- */
 /* "What makes a good prompt?" fills the slot Difficulty has in Feature Hunt and Scenario Match, so Category sits at the same place on the screen in all three. The box is as tall as
    that row: an invisible copy of it (the label and the pills) sets the height, and the link sits in the middle of the box. */
 .pl-recipe { position: relative; display: grid; align-items: center; border-radius: var(--r-md); background: var(--blue-10); }
@@ -466,16 +487,6 @@
 .pl-stats dd { margin: 0; font: 900 1.6rem var(--font-head); color: var(--navy); }
 .pl-stats dd small { margin: 0; font: 700 .9rem var(--font-head); color: var(--navy); }
 /* Your Stats: the three game modes side by side */
-.mode-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
-.mode-stat { display: flex; flex-direction: column; gap: .9rem; border-top: 8px solid var(--c); }
-.mode-stat .pl-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; gap: 1rem 1.25rem; }
-/* the labels stack under the numbers, so a label that wraps to a second line must not push its neighbour's number down */
-.mode-stat .pl-stats div { justify-content: flex-end; }
-.ms-head { display: flex; align-items: center; gap: .8rem; }
-.ms-head h3 { margin: 0; }
-.ms-head p { margin: 0; }
-.ms-ic { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 15px 15px 15px 4px; background: var(--c); color: var(--c-ink); }
-@media (max-width: 1000px) { .mode-stats { grid-template-columns: minmax(0, 1fr); } }
 
 .pl-wrap { max-width: 880px; }
 .pl-head { display: flex; justify-content: space-between; align-items: flex-end; gap: .75rem 1rem; flex-wrap: wrap; margin: .25rem 0 1.25rem; }
@@ -483,12 +494,12 @@
 .pl-scenario { margin-bottom: 1rem; background: var(--blue-10); border-color: var(--blue-50); }
 .pl-scenario.is-match { background: var(--purple-10); border-color: var(--purple-50); }
 .pl-scenario.is-match .pl-scn-label { background: var(--purple); }
-/* the blue box says what it is with a solid "Scenario" label, and a Prompt Lab scenario starts by naming the Copilot feature it is about ("You're using Analyst.") with the name in blue */
+/* the blue box says what it is with a solid "Scenario" label, and a Prompt Pick scenario starts by naming the Copilot feature it is about ("You're using Analyst.") with the name in blue */
 .pl-scn-top { display: flex; align-items: center; justify-content: space-between; gap: .6rem 1rem; flex-wrap: wrap; margin: 0 0 .9rem; }
 .pl-scn-label { margin: 0; padding: .3rem .9rem; border-radius: var(--r-pill); background: var(--blue); color: #fff; font: 800 .8rem/1.3 var(--font-head); letter-spacing: .1em; text-transform: uppercase; }
 .pl-using-feat { color: var(--blue); font-weight: 800; overflow-wrap: anywhere; }
 [data-contrast="high"] .pl-using-feat { color: #0A2F9E; }
-/* a feature as a pill, with the same coloured icon tile it has in the Feature Book (the four features of a Scenario Match question, and the Prompt Lab results) */
+/* a feature as a pill, with the same coloured icon tile it has in the Feature Book (the four features of a Scenario Match question, and the Prompt Pick results) */
 .pl-feat { display: inline-flex; align-items: center; gap: .7rem; max-width: 100%; padding: .3rem 1.1rem .3rem .3rem; border-radius: 18px; background: #fff; color: var(--navy); font: 700 1.02rem/1.25 var(--font-head); }
 .pl-feat-ic { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px 14px 14px 4px; background: var(--c); color: var(--c-ink); }
 .pl-feat-name { min-width: 0; overflow-wrap: anywhere; }
@@ -535,7 +546,7 @@
 .pl-recap-list { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; }
 .pl-recap-item { padding: 1rem 1.2rem; border-radius: var(--r-lg); background: var(--c-tint); border: 2px solid var(--c-mid); }
 .pl-recap-top { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .5rem; }
-/* a Prompt Lab round: the feature and how it went on the left, Copy prompt in the top right corner of the box (the same place a Feature Book prompt has it) */
+/* a Prompt Pick round: the feature and how it went on the left, Copy prompt in the top right corner of the box (the same place a Feature Book prompt has it) */
 .pl-recap-tags { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; min-width: 0; }
 .pl-recap-copy { flex: none; margin-left: auto; }
 .pl-recap-item .chip:not(.chip-solid) { background: #fff; }
@@ -556,10 +567,6 @@
 .acct-text strong { font: 700 1.1rem var(--font-head); }
 .acct-text span { color: var(--grey); font-size: .9rem; }
 .acct-text .ms-tag { margin-top: .2rem; }
-.acct-setup { margin-top: 1rem; padding: .75rem 1rem; border: 2px dashed var(--navy-50); border-radius: var(--r-md); }
-.acct-setup summary { cursor: pointer; font: 700 .92rem var(--font-head); }
-.acct-setup ol { margin: .75rem 0 .5rem; }
-.acct-setup li { margin-bottom: .4rem; overflow-wrap: anywhere; }
 .acct-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin: 1rem 0; padding: .7rem 1rem; border-radius: var(--r-lg); background: var(--blue-10); color: var(--navy); }
 .acct-note > span { display: flex; align-items: center; gap: .6rem; flex: 1 1 16rem; min-width: 0; font-weight: 500; }
 .acct-note .ic { flex: none; color: var(--blue); }
@@ -570,3 +577,92 @@
 .more-signin { margin: 0 0 1rem; }
 .more-signin p { margin: 0 0 .6rem; }
 .gate .btn-row { margin: 1.25rem 0 .75rem; }
+
+/* ---------- Test my knowledge (js/98-view-assess.js): the intro, the questions and the snapshot ---------- */
+.kt { max-width: 860px; }
+.kt-card { margin: 0 0 1.25rem; padding: 1.5rem 1.6rem; }
+.kt-card h2 { margin: 0 0 .5rem; font-size: 1.35rem; }
+.kt-card h3 { display: flex; align-items: center; gap: .5rem; margin: 0 0 .75rem; font-size: 1.1rem; }
+.kt-card h3 .ic { color: var(--blue); }
+.kt-list { list-style: none; margin: 1rem 0 1.5rem; padding: 0; display: grid; gap: .9rem; }
+.kt-list li { display: flex; align-items: flex-start; gap: .8rem; }
+.kt-list .ic { flex: none; margin-top: .15rem; color: var(--blue); }
+.kt-set { min-width: 0; margin: 0 0 1rem; padding: 0; border: 0; }
+.kt-q { padding: 0; margin: 0 0 .3rem; font: 700 1.35rem/1.3 var(--font-head); color: var(--navy); }
+.kt-hint { margin: 0 0 1rem; color: var(--grey); }
+.kt-opts { display: grid; gap: .65rem; }
+.kt-opt { display: flex; align-items: center; gap: .85rem; padding: .85rem 1.1rem; border: 2px solid var(--navy-10); border-radius: var(--r-lg); background: #fff; cursor: pointer; transition: border-color .15s, background .15s; }
+.kt-opt:hover { border-color: var(--blue); background: var(--blue-10); }
+.kt-opt.is-on { border-color: var(--blue); background: var(--blue-10); box-shadow: 0 0 0 2px var(--blue); }
+.kt-opt.is-off { opacity: .6; cursor: not-allowed; }
+.kt-opt:focus-within { outline: 3px solid var(--navy); outline-offset: 2px; }
+.kt-opt input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--blue); }
+.kt-opt-t { display: grid; gap: .1rem; }
+.kt-opt-t strong { font: 700 1rem var(--font-head); }
+.kt-opt-t span { font-size: .92rem; color: var(--grey); }
+.kt-msg { min-height: 1.4rem; margin: .6rem 0 0; font-weight: 600; color: var(--red); }
+.kt-actions { margin-top: .75rem; }
+.kt-kind { margin: 0 0 .75rem; }
+.kt-opts.is-sentences .kt-opt { align-items: flex-start; }
+.kt-opt-line { font: 500 1rem/1.45 var(--font-body); color: var(--navy); }
+.kt-opts.is-sentences .kt-opt input { margin-top: .15rem; }
+/* the learning profile: one card for your maturity and its training pathway (they are one thing: the stage you are at is the pathway you follow), then a few sections that open and close */
+.kt-level { background: var(--c-tint); border: 2px solid var(--c-mid); }
+.kt-text { margin: .9rem 0 .75rem; }
+.kt-why { list-style: none; display: grid; gap: .45rem; margin: .8rem 0 0; padding: 0; }
+.kt-why li { display: flex; align-items: flex-start; gap: .55rem; }
+.kt-why .ic { flex: none; margin-top: .15rem; color: var(--navy); }
+.kt-more { border-top: 2px solid var(--line); }
+.kt-more > summary { display: flex; align-items: center; gap: .6rem; padding: .9rem 0; list-style: none; cursor: pointer; font: 800 1.02rem var(--font-head); color: var(--navy); }
+.kt-more > summary::-webkit-details-marker { display: none; }
+.kt-more > summary > .ic:first-child { flex: none; color: var(--blue); }
+.kt-more > summary:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; border-radius: 6px; }
+.kt-more-t { flex: 1 1 auto; min-width: 0; }
+.kt-count { flex: none; min-width: 1.7rem; padding: .1rem .55rem; border-radius: var(--r-pill); background: var(--blue-10); font: 800 .85rem var(--font-head); text-align: center; }
+.kt-more-caret { flex: none; color: var(--navy); transition: transform .2s ease; }
+.kt-more[open] > summary .kt-more-caret { transform: rotate(180deg); }
+.kt-more-body { padding: 0 0 1.1rem; }
+.kt-more-body > p { margin: 0 0 .75rem; }
+.kt-more-body > :last-child { margin-bottom: 0; }
+.kt-level .kt-more { border-top-color: rgba(18, 19, 75, .14); margin-top: .5rem; }
+.kt-level .kt-more > summary { padding-block: .75rem .25rem; }
+.kt-level .kt-more-body { padding-top: .5rem; padding-bottom: 0; }
+.kt-detail { padding-block: 0; }
+.kt-detail > .kt-more:first-child { border-top: 0; }
+.pl-item.is-chosen { border-color: var(--blue); background: var(--blue-10); box-shadow: 0 0 0 2px var(--blue); }
+.pl-item.is-chosen .pl-letter { background: var(--blue); color: #fff; }
+.kt-head { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin: 0 0 1rem; }
+.kt-head-text { flex: 1 1 16rem; min-width: 0; }
+.kt-head-text h2 { margin: 0 0 .1rem; font-size: clamp(1.4rem, 1.15rem + 1vw, 1.8rem); }
+.kt-head-text h2:focus { outline: none; }
+.kt-head-text p { margin: 0; }
+.kt-head-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.kt-pip { flex: none; padding: .75rem .75rem 0; border-radius: 50% 50% var(--r-lg) var(--r-lg); background: var(--yellow-10); }
+.kt-note { margin: 0 0 1.25rem; }
+.kt-card h3.kt-lv-h { display: block; margin: .1rem 0 .4rem; font-size: 1.9rem; }
+.kt-meter-wrap { margin: 0 0 .4rem; }
+.kt-meter { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; margin: .9rem 0 0; padding: 0; }
+.kt-meter li { display: grid; align-content: start; gap: .15rem; overflow-wrap: anywhere; }
+.kt-meter .kt-seg { margin-bottom: .4rem; }
+.kt-seg-name { font: 800 .85rem/1.25 var(--font-head); color: var(--navy); }
+.kt-seg-path { font: 500 .78rem/1.3 var(--font-body); color: var(--navy); }
+.kt-meter li:not(.is-full):not(.is-part) .kt-seg-name, .kt-meter li:not(.is-full):not(.is-part) .kt-seg-path { color: var(--grey); }
+.kt-seg { position: relative; display: block; height: .7rem; border-radius: var(--r-pill); background: var(--navy-10); }
+.kt-seg i { position: absolute; inset: 0 auto 0 0; width: var(--fill, 0%); border-radius: inherit; background: var(--blue); }
+.kt-mark { position: absolute; top: 50%; left: calc(var(--m, 0) * 100%); width: 1.05rem; height: 1.05rem; transform: translate(-50%, -50%); border-radius: 50%; background: #fff; border: 3px solid var(--navy); box-shadow: 0 0 0 2px #fff; }
+.kt-last { display: flex; align-items: center; gap: .5rem; margin: 0 0 1rem; font-size: .92rem; color: var(--grey); }
+.kt-last-mark { flex: none; width: .85rem; height: .85rem; border-radius: 50%; background: #fff; border: 3px solid var(--navy); }
+.kt-profile { margin: 1.5rem 0 1.25rem; }
+.kt-chips a.chip { text-decoration: none; }
+.kt-chips a.chip:hover { text-decoration: underline; }
+/* a question with one answer moves on by itself when the answer is picked with the mouse or a finger: its Next button is only there for the keyboard, and shows when it has focus */
+.kt-next-key:not(:focus) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.kt-chips { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; }
+.kt-chips li { min-width: 0; max-width: 100%; }
+.kt-chips .chip { white-space: normal; max-width: 100%; text-align: left; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .kt-card { padding: 1.1rem; } .kt-q { font-size: 1.2rem; } .kt-detail { padding-inline: 1.1rem; }
+  .kt-meter { grid-template-columns: 1fr; gap: .7rem; } .kt-meter li { grid-template-columns: 5rem minmax(0, 1fr); grid-template-areas: "seg name" "seg path"; align-items: center; column-gap: .75rem; row-gap: 0; }
+  .kt-meter .kt-seg { grid-area: seg; margin: 0; } .kt-seg-name { grid-area: name; } .kt-seg-path { grid-area: path; }
+  .kt-card h3.kt-lv-h { font-size: 1.6rem; }
+}

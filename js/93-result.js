@@ -1,6 +1,6 @@
-/* Copilot Feature-dle · the result screen, and the Learn layers the Feature Book's popup shows
+/* PLAIGROUND · the result screen, and the Learn layers the Feature Book's popup shows
    Completion order, top to bottom: the answer block (acknowledgement, the answer in plain words and the score) -> the hints and guesses behind one click -> the way on, with an
-   About button for the feature (the same ending a Scenario Match or Prompt Lab question has).
+   About button for the feature (the same ending a Scenario Match or Prompt Pick question has).
    The Feature Book's popup shows the three layers of a feature, built here: where you stand with the feature in each layer (Know it, Use it, Prompt it),
    then a section for each layer, then a link to Microsoft Learn. */
 (function () {
@@ -13,7 +13,7 @@
   const LOSS_LINES = ['So close!', 'Not this time \u2013 but now you know it for next time.'];
   const EXPIRED_LINES = ['Time\u2019s up!', 'The day ended before you finished. Here\u2019s the answer, so you still learn something.'];
 
-  /* ---------- Copilot Learning Mode: the three layers of a feature ---------- */
+  /* ---------- the three layers of a feature: Know it, Use it and Prompt it (shown in the Feature Book popup) ---------- */
   const META = (kind) => FD.puzzles.META[kind];
   /* how far along a layer is, for the pie and the words beside it */
   const progressOf = (kind, L) => (kind === 'hunt' ? { done: L.know ? 1 : 0, total: 1 } : kind === 'match' ? { done: L.use.done, total: L.use.total } : { done: L.prompt.done, total: L.prompt.total });
@@ -50,7 +50,7 @@
         ${shown.length < list.length ? html`<p class="dsec-more"><button class="btn btn-link btn-sm" type="button" data-action="met-open" data-id="${f.id}">See all ${list.length} in the Feature Book</button></p>` : ''}`
         : html`<p class="muted">Example scenarios for this feature are on their way.</p>`}</section>`;
   }
-  /* Prompt it: one list of prompts, and every one of them is shown: the feature's starter prompt, then the best prompt from each of its Prompt Lab scenarios.
+  /* Prompt it: one list of prompts, and every one of them is shown: the feature's starter prompt, then the best prompt from each of its Prompt Pick scenarios.
      Each prompt has its Copy button in the top right corner. */
   const promptCard = (title, text) => html`<li class="pr is-open"><div class="pr-top"><strong class="pr-title">${title}</strong><button class="btn btn-ghost btn-sm" type="button" data-action="copy-prompt" data-copy="${text}">${FD.icon('copy', { size: 16 })}Copy prompt</button></div><blockquote class="pr-text">${text}</blockquote></li>`;
   function promptSection(f, idp) {
@@ -73,7 +73,7 @@
   const answerLine = (f) => html`<p class="result-answer" aria-live="polite"><span class="ra-label">The answer</span><strong class="ra-name">${f.name}</strong></p>`;
   const dailyTab = (d) => (d.mode === 'daily' ? html`<p class="daily-tab">${FD.icon('calendar', { size: 18 })}<strong>Daily Challenge${d.number ? ' #' + d.number : ''}</strong>${d.dateKey ? html`<span>${FD.u.fmtDateLong(d.dateKey)}</span>` : ''}</p>` : '');
   const aboutButton = (f) => html`<button class="btn btn-ghost" type="button" data-action="met-open" data-id="${f.id}">${FD.icon('book', { size: 18 })}About ${f.name}</button>`;
-  /* the end of a puzzle: the way on, then About the feature, the same as after a Scenario Match or Prompt Lab question */
+  /* the end of a puzzle: the way on, then About the feature, the same as after a Scenario Match or Prompt Pick question */
   const endHtml = (f, o) => html`<section class="result-end" aria-label="What next"><div class="result-actions">${actionButtons(o.actions)}${aboutButton(f)}</div></section>`;
 
   const actionButtons = (list) => (list || []).map((a) => {
@@ -83,7 +83,7 @@
       : html`<button class="btn ${a.cls || 'btn-ghost'}" type="button" data-action="${a.action}"${FD.u.attrs({ 'data-id': a.id })}>${a.after ? '' : ic}${a.label}${a.after ? ic : ''}</button>`;
   });
 
-  /* ---------- full result: the answer block goes in `host`, Learning Mode in o.learnHost ---------- */
+  /* ---------- full result: the answer block goes in `host`, the way on (the buttons) in o.learnHost ---------- */
   function render(host, d, o = {}) {
     const f = d.feature, won = d.won;
     const lines = won ? WIN_LINES[Math.min(5, Math.max(1, d.hintsUsed))] : d.expired ? EXPIRED_LINES : LOSS_LINES;
@@ -97,7 +97,7 @@
       d.review === 'added' ? html`<p class="note c-orange">${FD.icon('refresh', { size: 18 })}<span>Added to Needs Another Look. <a href="#/pack/review">Play it from Packs</a> whenever you like.</span></p>` : '',
       d.review === 'stays' ? html`<p class="note c-orange">${FD.icon('refresh', { size: 18 })} Still on your Needs Another Look list. Get it right next time and it comes off.</p>` : '',
       d.dailyStreak > 0 ? html`<p class="note c-orange">${FD.icon('flame', { size: 18 })} ${d.dailyStreak}-day Daily Challenge streak${FD.daily.weekendSafeDay() ? ' \u00B7 weekends won\u2019t reset it' : ''}</p>` : '',
-      pk ? html`<p class="note c-purple">${FD.icon('package', { size: 18 })}<span>${pk.complete ? html`<strong>${pk.name} complete!</strong> You\u2019ve played everything in it.` : html`${pk.name}: <strong>${pk.done} of ${pk.total}</strong> played`}</span></p>` : '',
+      pk ? html`<p class="note c-purple">${FD.icon('package', { size: 18 })}<span>${pk.complete ? html`<strong>${pk.name} complete!</strong> You\u2019ve completed everything in it.` : html`${pk.name}: <strong>${pk.done} of ${pk.total}</strong> completed`}</span></p>` : '',
       d.mode === 'daily' ? html`<p class="next-daily">${FD.icon('calendar', { size: 18 })} Next challenge in <strong data-countdown>${FD.daily.countdownText()}</strong></p>` : ''
     ].filter(Boolean);
 
@@ -131,7 +131,7 @@
     if (o.learnHost) o.learnHost.innerHTML = flat(learnHtml); else host.insertAdjacentHTML('beforeend', flat(learnHtml));
   }
 
-  /* ---------- a Daily Challenge that was a Scenario Match or Prompt Lab question: the same answer block, scored by the pick it was found on plus the Speed Bonus ---------- */
+  /* ---------- a Daily Challenge that was a Scenario Match or Prompt Pick question: the same answer block, scored by the pick it was found on plus the Speed Bonus ---------- */
   const Q_WIN_LINES = { 1: ['Spot on, first pick!', 'You went straight to the right one.'], 2: ['Great stuff!', 'Second pick and you had it.'], 3: ['Phew, got there!', 'The last pick came through for you.'] };
   function renderQuestion(host, d, o = {}) {
     const f = d.feature, won = d.won, M = FD.puzzles.META[d.kind], b = d.breakdown, max = FD.quiz(d.kind).maxTries(), tries = Math.min(max, Math.max(1, d.tries || 1));

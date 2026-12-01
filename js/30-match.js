@@ -1,4 +1,4 @@
-/* Copilot Feature-dle · guess matching
+/* PLAIGROUND · guess matching
    Full names, aliases, brand-prefix variants ("Pages" = "Copilot Pages"), plurals, typos and missing spaces. */
 (function () {
   'use strict';
